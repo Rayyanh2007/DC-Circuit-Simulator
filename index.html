@@ -318,7 +318,7 @@ function loadExample(){
   parts = []; counters = {V:0, R:0}; nextId = 1; selected = null; pending = null;
   addPart('V', [3,2], [3,6], 12);
   addPart('R', [3,2], [7,2], 1000);
-  addPart('R', [7,2], [7,6], 2000);
+  addPart('R', [7,2], [7,6], 1000);
   addPart('W', [3,6], [7,6]);
   addPart('G', [3,6]);
   results = solveCircuit(parts); stale = false; setMsg('');
