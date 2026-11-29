@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nodal Bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: toolbar over a graph-paper board (left) with a part editor and results (right). */
+:root{
+  color-scheme:light;
+  --bg:#EDF1F4; --panel:#F8FAFB; --board:#F8FAFB;
+  --ink:#16212B; --muted:#566673; --line:#C9D4DC; --dot:#B1BEC8;
+  --accent:#0A6C74; --accent-ink:#FFFFFF;
+  --volt:#0B5CAD; --volt-ink:#FFFFFF; --amp:#B4531A; --danger:#B3261E;
+  --font-sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E161D; --panel:#16212A; --board:#121C24;
+    --ink:#E4ECF2; --muted:#93A4B2; --line:#2A3946; --dot:#344554;
+    --accent:#4FC3CB; --accent-ink:#06262A;
+    --volt:#7DB7F2; --volt-ink:#08203A; --amp:#F0A070; --danger:#FF8A80;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E161D; --panel:#16212A; --board:#121C24;
+  --ink:#E4ECF2; --muted:#93A4B2; --line:#2A3946; --dot:#344554;
+  --accent:#4FC3CB; --accent-ink:#06262A;
+  --volt:#7DB7F2; --volt-ink:#08203A; --amp:#F0A070; --danger:#FF8A80;
+  color-scheme:dark;
+}
+body{
+  margin:0;
+  background:var(--bg); color:var(--ink); font-family:var(--font-sans); font-size:14px; line-height:1.45;
+  padding-block:20px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:1160px; margin:0 auto; display:flex; flex-direction:column; gap:14px}
+.head{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px}
+h1{margin:0; font-size:26px; line-height:1.1; font-weight:600; letter-spacing:-0.01em; text-wrap:balance}
+.sub{margin:4px 0 0; color:var(--muted); max-width:56ch}
+button{font:inherit; color:inherit; cursor:pointer}
+button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.run{
+  background:var(--accent); color:var(--accent-ink); border:0; border-radius:6px;
+  padding:10px 28px; font-size:15px; font-weight:600; letter-spacing:.02em;
+}
+.run:hover{filter:brightness(1.08)}
+.tools{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.tools .spacer{flex:1 1 20px}
+.tool, .ghost{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 11px;
+  display:inline-flex; align-items:center; gap:7px;
+}
+.tool:hover, .ghost:hover{border-color:var(--muted)}
+.tool[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.k{font:500 11px var(--font-mono); opacity:.65; border:1px solid currentColor; border-radius:3px; padding:0 4px}
+.main{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start}
+@media (max-width:900px){ .main{grid-template-columns:minmax(0,1fr)} }
+.boardwrap{overflow-x:auto; border:1px solid var(--line); border-radius:8px; background:var(--board)}
+#board{display:block; width:100%; min-width:460px; height:auto; touch-action:manipulation; user-select:none; -webkit-user-select:none}
+#board.t-select{cursor:default}
+#board.t-erase{cursor:not-allowed}
+#board.t-place{cursor:crosshair}
+.hint{margin:8px 2px 0; color:var(--muted); min-height:1.45em}
+.msg{margin:2px 2px 0; color:var(--danger); min-height:1.45em; font-weight:500}
+.side{display:flex; flex-direction:column; gap:14px; min-width:0}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; min-width:0}
+.card h2{margin:0 0 10px; font-size:15px; font-weight:600}
+.card .empty{margin:0; color:var(--muted)}
+label{display:block; color:var(--muted); font-size:12px; letter-spacing:.04em; text-transform:uppercase; margin-bottom:4px}
+.field{display:flex; align-items:center; gap:8px}
+input[type="text"]{
+  flex:1; min-width:0; font:500 15px var(--font-mono); color:var(--ink); background:var(--bg);
+  border:1px solid var(--line); border-radius:6px; padding:7px 9px;
+}
+.unit{font:500 15px var(--font-mono); color:var(--muted)}
+.err{margin:6px 0 0; color:var(--danger); min-height:1.2em; font-size:13px}
+.btns{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px}
+.btns button{background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 11px}
+.btns button:hover{border-color:var(--muted)}
+.btns .danger{color:var(--danger)}
+.stale{margin:0 0 10px; padding:6px 9px; border-radius:6px; background:var(--bg); border:1px dashed var(--amp); color:var(--amp); font-size:13px}
+.res.dim table{opacity:.45}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font:400 13px var(--font-mono); font-variant-numeric:tabular-nums}
+th{font:500 11px var(--font-sans); letter-spacing:.05em; text-transform:uppercase; color:var(--muted); text-align:left; padding:0 8px 5px 0; white-space:nowrap}
+td{padding:5px 8px 5px 0; border-top:1px solid var(--line); white-space:nowrap}
+td.num{text-align:right}
+.vv{color:var(--volt); font-weight:500}
+.ii{color:var(--amp); font-weight:500}
+h3{margin:14px 0 6px; font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); font-weight:500}
+h3:first-of-type{margin-top:0}
+.note{margin:10px 0 0; color:var(--muted); font-size:12px}
+.fail{margin:0; color:var(--danger); font-weight:500}
+/* board drawing */
+.ink{fill:none; stroke:var(--ink); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round}
+.ink.thick{stroke-width:4.5}
+.halo{fill:none; stroke:var(--accent); stroke-width:18; stroke-linecap:round; opacity:0}
+.sel .halo{opacity:.2}
+.sel .ink{stroke:var(--accent)}
+.dot{fill:var(--dot)}
+.junction{fill:var(--ink)}
+.lbl{font:500 13px var(--font-mono); fill:var(--ink)}
+.cur{font:500 12px var(--font-mono); fill:var(--amp)}
+.arrow{fill:var(--amp)}
+.tag rect{fill:var(--volt)}
+.tag text{font:500 11px var(--font-mono); fill:var(--volt-ink)}
+.preview{fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:5 4}
+.ring{fill:none; stroke:var(--accent); stroke-width:2}
+@media (prefers-reduced-motion: no-preference){ .run{transition:filter .15s} }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Nodal Bench</h1>
+      <p class="sub">Draw a DC circuit on the grid, press Run, and read every node voltage and branch current.</p>
+    </div>
+    <button id="run" class="run" type="button">Run</button>
+  </header>
+
+  <div class="tools" role="toolbar" aria-label="Tools">
+    <button class="tool" type="button" data-tool="select" aria-pressed="true">Select <span class="k">S</span></button>
+    <button class="tool" type="button" data-tool="V" aria-pressed="false">Source <span class="k">V</span></button>
+    <button class="tool" type="button" data-tool="R" aria-pressed="false">Resistor <span class="k">R</span></button>
+    <button class="tool" type="button" data-tool="W" aria-pressed="false">Wire <span class="k">W</span></button>
+    <button class="tool" type="button" data-tool="G" aria-pressed="false">Ground <span class="k">G</span></button>
+    <button class="tool" type="button" data-tool="E" aria-pressed="false">Erase <span class="k">E</span></button>
+    <span class="spacer"></span>
+    <button class="ghost" type="button" id="example">Load example</button>
+    <button class="ghost" type="button" id="clear">Clear</button>
+  </div>
+
+  <div class="main">
+    <section>
+      <div class="boardwrap">
+        <svg id="board" class="t-select" viewBox="0 0 520 360" role="img" aria-label="Circuit grid"></svg>
+      </div>
+      <p id="hint" class="hint"></p>
+      <p id="msg" class="msg" role="status"></p>
+    </section>
+    <aside class="side">
+      <section id="panel" class="card"></section>
+      <section id="results" class="card" aria-live="polite"></section>
+    </aside>
+  </div>
+</div>
+
+<script>
+/* solver:start */
+// ---- Pure helpers and the nodal-analysis solver (no DOM) ----
+const PREFIXES = [[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'\u00B5'],[1e-9,'n'],[1e-12,'p']];
+
+function si(x, unit){
+  if (!isFinite(x) || Math.abs(x) < 1e-14) return '0 ' + unit;
+  const a = Math.abs(x);
+  const p = PREFIXES.find(([s]) => a >= s * 0.9995) || PREFIXES[PREFIXES.length - 1];
+  return (+(x / p[0]).toPrecision(4)) + ' ' + p[1] + unit;
+}
+
+function plain(x){ // editable text for the value box, e.g. 4700 -> "4.7k"
+  if (!isFinite(x) || x === 0) return '0';
+  const a = Math.abs(x);
+  const p = PREFIXES.find(([s]) => a >= s * 0.9995) || PREFIXES[PREFIXES.length - 1];
+  return (+(x / p[0]).toPrecision(6)) + p[1].replace('\u00B5', 'u');
+}
+
+function parseValue(str){ // "4.7k", "10m", "1M", "2u", "5V", "1kΩ" -> number, or NaN
+  const s = String(str).trim().replace(/\s+/g, '').replace(/(ohms?|\u03A9|volts?|v)$/i, '');
+  const m = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([pnu\u00B5mkKMG]?)$/.exec(s);
+  if (!m) return NaN;
+  const mult = {p:1e-12,n:1e-9,u:1e-6,'\u00B5':1e-6,m:1e-3,'':1,k:1e3,K:1e3,M:1e6,G:1e9}[m[2]];
+  return parseFloat(m[1]) * mult;
+}
+
+// parts: {id, type:'V'|'R'|'W'|'G', name, a:[x,y], b:[x,y], value}
+// V: a is the + terminal. G: only `a`.
+function solveCircuit(parts){
+  const key = p => p[0] + ',' + p[1];
+  const parent = new Map();
+  const find = k => {
+    if (!parent.has(k)) parent.set(k, k);
+    let r = k;
+    while (parent.get(r) !== r) r = parent.get(r);
+    let c = k;
+    while (c !== r){ const n = parent.get(c); parent.set(c, r); c = n; }
+    return r;
+  };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+
+  const comps = parts.filter(p => p.type === 'R' || p.type === 'V');
+  const grounds = parts.filter(p => p.type === 'G');
+  if (!comps.length) return {ok:false, error:'Place at least one source or resistor first.'};
+  if (!grounds.length) return {ok:false, error:'Add a ground. Every node voltage is measured against it.'};
+
+  // 1. Wires merge grid points into nets; all grounds are one net.
+  for (const p of parts){ find(key(p.a)); if (p.b) find(key(p.b)); }
+  for (const p of parts) if (p.type === 'W') union(key(p.a), key(p.b));
+  for (const g of grounds) union(key(g.a), key(grounds[0].a));
+
+  // 2. Number the nets: ground = 0, the rest 1..n in order of first use.
+  const net = new Map([[find(key(grounds[0].a)), 0]]);
+  let n = 0;
+  const idx = pt => { const r = find(key(pt)); if (!net.has(r)) net.set(r, ++n); return net.get(r); };
+  const ends = comps.map(c => ({c, ia: idx(c.a), ib: idx(c.b)}));
+
+  for (const {c, ia, ib} of ends){
+    if (!isFinite(c.value)) return {ok:false, error:c.name + ' has no valid value.'};
+    if (c.type === 'R' && !(c.value > 0)) return {ok:false, error:c.name + ' needs a resistance above 0.'};
+    if (c.type === 'V' && ia === ib) return {ok:false, error:c.name + ' has both terminals on the same node, which shorts it.'};
+  }
+
+  // 3. Modified nodal analysis: unknowns = n node voltages + one current per source.
+  const vs = ends.filter(e => e.c.type === 'V');
+  const N = n + vs.length;
+  const A = Array.from({length:N}, () => new Array(N).fill(0));
+  const z = new Array(N).fill(0);
+  for (const {c, ia, ib} of ends){
+    if (c.type !== 'R') continue;
+    const g = 1 / c.value;
+    if (ia > 0) A[ia-1][ia-1] += g;
+    if (ib > 0) A[ib-1][ib-1] += g;
+    if (ia > 0 && ib > 0){ A[ia-1][ib-1] -= g; A[ib-1][ia-1] -= g; }
+  }
+  vs.forEach(({c, ia, ib}, k) => {
+    const col = n + k; // unknown: current leaving the + terminal into the circuit
+    if (ia > 0){ A[col][ia-1] += 1; A[ia-1][col] -= 1; }
+    if (ib > 0){ A[col][ib-1] -= 1; A[ib-1][col] += 1; }
+    z[col] = c.value;
+  });
+
+  // 4. Gaussian elimination with partial pivoting.
+  let scale = 0;
+  for (const row of A) for (const v of row) scale = Math.max(scale, Math.abs(v));
+  const singular = {ok:false, error:'No unique solution. Check for a part or node with no path to ground, or sources wired in a loop.'};
+  for (let c = 0; c < N; c++){
+    let piv = c;
+    for (let r = c + 1; r < N; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+    if (Math.abs(A[piv][c]) < 1e-13 * scale) return singular;
+    [A[c], A[piv]] = [A[piv], A[c]]; [z[c], z[piv]] = [z[piv], z[c]];
+    for (let r = c + 1; r < N; r++){
+      const f = A[r][c] / A[c][c];
+      if (f === 0) continue;
+      for (let k = c; k < N; k++) A[r][k] -= f * A[c][k];
+      z[r] -= f * z[c];
+    }
+  }
+  const x = new Array(N).fill(0);
+  for (let r = N - 1; r >= 0; r--){
+    let s = z[r];
+    for (let k = r + 1; k < N; k++) s -= A[r][k] * x[k];
+    x[r] = s / A[r][r];
+  }
+
+  // 5. Package results.
+  const volts = [0, ...x.slice(0, n)];
+  const nodes = volts.map((v, i) => ({index:i, name:i ? 'N' + i : 'GND', v:Math.abs(v) < 1e-12 ? 0 : v, pt:null}));
+  for (const {c, ia, ib} of ends){
+    if (ia > 0 && !nodes[ia].pt) nodes[ia].pt = c.a;
+    if (ib > 0 && !nodes[ib].pt) nodes[ib].pt = c.b;
+  }
+  const nm = i => nodes[i].name;
+  const branches = ends.map(({c, ia, ib}) => {
+    let i0, from, to, dv;
+    if (c.type === 'R'){ dv = volts[ia] - volts[ib]; i0 = dv / c.value; from = ia; to = ib; }
+    else { dv = c.value; i0 = x[n + vs.findIndex(e => e.c === c)]; from = ib; to = ia; }
+    if (Math.abs(i0) < 1e-15) i0 = 0;
+    let dir = 0; // along the part's a->b axis: +1 toward b, -1 toward a
+    if (i0 !== 0) dir = c.type === 'R' ? (i0 > 0 ? 1 : -1) : (i0 > 0 ? -1 : 1);
+    if (i0 < 0){ [from, to] = [to, from]; }
+    return {id:c.id, name:c.name, type:c.type, value:c.value, dv:Math.abs(dv) < 1e-12 ? 0 : dv,
+            i:Math.abs(i0), from:nm(from), to:nm(to), dir};
+  });
+  return {ok:true, nodes, branches};
+}
+/* solver:end */
+
+// ---- Editor state ----
+const STEP = 40, M = 20, COLS = 12, ROWS = 8;
+const px = p => M + p[0] * STEP, py = p => M + p[1] * STEP;
+const same = (p, q) => p[0] === q[0] && p[1] === q[1];
+
+const $ = s => document.querySelector(s);
+const board = $('#board');
+let parts = [], counters = {V:0, R:0}, nextId = 1;
+let tool = 'select', selected = null, pending = null, hover = null;
+let results = null, stale = false;
+
+const HINTS = {
+  select: () => 'Click a part to edit its value. Press Run to solve.',
+  V: () => pending ? 'Click the negative terminal.' : 'Click the positive terminal of the source, then the negative one.',
+  R: () => pending ? 'Click the other end of the resistor.' : 'Click one end of the resistor, then the other (at least 2 squares apart).',
+  W: () => pending ? 'Click where the wire ends. Wires chain; press Esc to stop.' : 'Click a start point, then an end point.',
+  G: () => 'Click a grid point to place the ground.',
+  E: () => 'Click a part to remove it.'
+};
+
+function addPart(type, a, b, value){
+  const id = nextId++;
+  const name = (type === 'V' || type === 'R') ? type + (++counters[type]) : '';
+  parts.push({id, type, name, a, b, value});
+  return id;
+}
+function changed(){ if (results) stale = true; renderAll(); }
+function removePart(id){ parts = parts.filter(p => p.id !== id); if (selected === id) selected = null; changed(); }
+function setMsg(t){ $('#msg').textContent = t || ''; }
+
+function loadExample(){
+  parts = []; counters = {V:0, R:0}; nextId = 1; selected = null; pending = null;
+  addPart('V', [3,2], [3,6], 12);
+  addPart('R', [3,2], [7,2], 1000);
+  addPart('R', [7,2], [7,6], 2000);
+  addPart('W', [3,6], [7,6]);
+  addPart('G', [3,6]);
+  results = solveCircuit(parts); stale = false; setMsg('');
+  renderAll();
+}
+
+// ---- Drawing ----
+function partSvg(p){
+  const sel = p.id === selected ? ' sel' : '';
+  if (p.type === 'G'){
+    return `<g class="part${sel}" transform="translate(${px(p.a)} ${py(p.a)})"><path class="halo" d="M0 0V20"/><path class="ink" d="M0 0V10M-12 10H12M-8 15H8M-4 20H4"/></g>`;
+  }
+  const x1 = px(p.a), y1 = py(p.a), x2 = px(p.b), y2 = py(p.b);
+  const len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  let body = '';
+  if (p.type === 'W') body = `<path class="ink" d="M0 0H${len}"/>`;
+  else if (p.type === 'R'){
+    const l = (len - 48) / 2;
+    body = `<path class="ink" d="M0 0H${l}L${l+6} -8L${l+18} 8L${l+30} -8L${l+42} 8L${l+48} 0H${len}"/>`;
+  } else {
+    const c = len / 2;
+    body = `<path class="ink" d="M0 0H${c-4}M${c+4} 0H${len}M${c-19} -12H${c-11}M${c-15} -16V-8"/>` +
+           `<path class="ink thick" d="M${c-4} -14V14M${c+4} -7V7"/>`;
+  }
+  let arrow = '';
+  const br = results && results.ok && !stale ? results.branches.find(b => b.id === p.id) : null;
+  if (br && br.dir) arrow = `<path class="arrow" transform="translate(9 0) scale(${br.dir} 1)" d="M-3 -4L5 0L-3 4Z"/>`;
+  let text = '';
+  if (p.type !== 'W'){
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const label = p.name + ' ' + si(p.value, p.type === 'R' ? '\u03A9' : 'V');
+    const cur = br ? si(br.i, 'A') : '';
+    if (Math.abs(x2 - x1) >= Math.abs(y2 - y1)){
+      text = `<text class="lbl" x="${mx}" y="${my - 24}" text-anchor="middle">${label}</text>` +
+             (cur ? `<text class="cur" x="${mx}" y="${my + 36}" text-anchor="middle">${cur}</text>` : '');
+    } else {
+      text = `<text class="lbl" x="${mx + 20}" y="${my - 2}">${label}</text>` +
+             (cur ? `<text class="cur" x="${mx + 20}" y="${my + 15}">${cur}</text>` : '');
+    }
+  }
+  return `<g class="part${sel}"><g transform="translate(${x1} ${y1}) rotate(${ang})"><path class="halo" d="M0 0H${len}"/>${body}${arrow}</g>${text}</g>`;
+}
+
+function renderBoard(){
+  let s = '';
+  for (let x = 0; x <= COLS; x++) for (let y = 0; y <= ROWS; y++)
+    s += `<circle class="dot" cx="${M + x*STEP}" cy="${M + y*STEP}" r="1.8"/>`;
+  for (const p of parts.filter(q => q.type === 'W')) s += partSvg(p);
+  for (const p of parts.filter(q => q.type !== 'W')) s += partSvg(p);
+  const seen = new Set();
+  for (const p of parts) for (const pt of [p.a, p.b]){
+    if (!pt || p.type === 'G') continue;
+    const k = pt.join(); if (seen.has(k)) continue; seen.add(k);
+    s += `<circle class="junction" cx="${px(pt)}" cy="${py(pt)}" r="3.5"/>`;
+  }
+  if (results && results.ok && !stale){
+    for (const nd of results.nodes){
+      if (!nd.pt) continue;
+      const t = nd.name + ' \u00B7 ' + si(nd.v, 'V'), w = t.length * 6.7 + 10;
+      s += `<g class="tag" transform="translate(${px(nd.pt) + 8} ${py(nd.pt) + 10})"><rect width="${w}" height="16" rx="3"/><text x="5" y="12">${t}</text></g>`;
+    }
+  }
+  const placing = tool === 'V' || tool === 'R' || tool === 'W' || tool === 'G';
+  if (pending && hover && !same(pending, hover) && (tool === 'V' || tool === 'R' || tool === 'W'))
+    s += `<line class="preview" x1="${px(pending)}" y1="${py(pending)}" x2="${px(hover)}" y2="${py(hover)}"/>`;
+  if (pending) s += `<circle class="ring" cx="${px(pending)}" cy="${py(pending)}" r="7"/>`;
+  if (placing && hover) s += `<circle class="ring" cx="${px(hover)}" cy="${py(hover)}" r="5"/>`;
+  board.innerHTML = s;
+  board.setAttribute('class', tool === 'select' ? 't-select' : tool === 'E' ? 't-erase' : 't-place');
+}
+
+function renderPanel(){
+  const el = $('#panel');
+  const p = parts.find(q => q.id === selected);
+  if (!p){ el.innerHTML = '<h2>Selected part</h2><p class="empty">Nothing selected. Choose Select, then click a source or resistor to set its value.</p>'; return; }
+  if (p.type === 'W' || p.type === 'G'){
+    el.innerHTML = `<h2>${p.type === 'W' ? 'Wire' : 'Ground'}</h2><p class="empty">${p.type === 'W' ? 'Wires join the grid points at their two ends.' : 'The reference node, 0 V.'}</p><div class="btns"><button type="button" id="del" class="danger">Delete</button></div>`;
+  } else {
+    const isR = p.type === 'R';
+    el.innerHTML = `<h2>${p.name} \u00B7 ${isR ? 'Resistor' : 'Voltage source'}</h2>
+      <label for="val">${isR ? 'Resistance' : 'Voltage'}</label>
+      <div class="field"><input id="val" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="${plain(p.value)}"><span class="unit">${isR ? '\u03A9' : 'V'}</span></div>
+      <p class="err" id="valerr"></p>
+      <div class="btns"><button type="button" id="flip">${isR ? 'Flip ends' : 'Flip polarity'}</button><button type="button" id="del" class="danger">Delete</button></div>
+      <p class="note">Suffixes: p n u m k M G. Example: 4.7k, 220, 2.5m.</p>`;
+    $('#val').addEventListener('change', e => {
+      const v = parseValue(e.target.value);
+      if (!isFinite(v) || (isR && v <= 0)){ $('#valerr').textContent = isR ? 'Enter a number above 0, such as 4.7k.' : 'Enter a number, such as 12 or -5.'; return; }
+      p.value = v; setMsg(''); changed();
+    });
+    $('#flip').addEventListener('click', () => { [p.a, p.b] = [p.b, p.a]; changed(); });
+  }
+  $('#del').addEventListener('click', () => removePart(p.id));
+}
+
+function renderResults(){
+  const el = $('#results');
+  if (!results){ el.innerHTML = '<h2>Results</h2><p class="empty">Press Run to solve the circuit.</p>'; return; }
+  if (!results.ok){ el.innerHTML = `<h2>Results</h2><p class="fail">${results.error}</p>`; return; }
+  const nodes = results.nodes.map(n => `<tr><td>${n.name}</td><td class="num vv">${si(n.v, 'V')}</td></tr>`).join('');
+  const br = results.branches.map(b =>
+    `<tr><td>${b.name}</td><td class="num ii">${si(b.i, 'A')}</td><td>${b.from} \u2192 ${b.to}</td><td class="num">${si(b.dv, 'V')}</td></tr>`).join('');
+  el.innerHTML = `<h2>Results</h2>
+    ${stale ? '<p class="stale">Circuit changed since the last run. Press Run again.</p>' : ''}
+    <div class="res${stale ? ' dim' : ''}">
+      <h3>Node voltages</h3>
+      <div class="tablewrap"><table><thead><tr><th>Node</th><th style="text-align:right">Voltage</th></tr></thead><tbody>${nodes}</tbody></table></div>
+      <h3>Branch currents</h3>
+      <div class="tablewrap"><table><thead><tr><th>Part</th><th style="text-align:right">Current</th><th>Flows</th><th style="text-align:right">Across</th></tr></thead><tbody>${br}</tbody></table></div>
+      <p class="note">Voltages are relative to GND. For a source, current flows through it from its negative to its positive terminal when it delivers power. Wires are ideal, so they have no branch current.</p>
+    </div>`;
+}
+
+function renderTools(){
+  document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
+  $('#hint').textContent = HINTS[tool]();
+}
+function renderAll(){ renderBoard(); renderPanel(); renderResults(); renderTools(); }
+
+// ---- Interaction ----
+function coords(e){
+  const r = board.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * (COLS * STEP + 2 * M);
+  const y = (e.clientY - r.top) / r.height * (ROWS * STEP + 2 * M);
+  const gx = Math.max(0, Math.min(COLS, Math.round((x - M) / STEP)));
+  const gy = Math.max(0, Math.min(ROWS, Math.round((y - M) / STEP)));
+  return {x, y, p:[gx, gy]};
+}
+function distSeg(x, y, x1, y1, x2, y2){
+  const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+  let t = l2 ? ((x - x1) * dx + (y - y1) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+}
+function hit(x, y){
+  let best = null, bd = 14;
+  for (const p of parts){
+    const d = p.type === 'G' ? distSeg(x, y, px(p.a), py(p.a), px(p.a), py(p.a) + 20)
+                             : distSeg(x, y, px(p.a), py(p.a), px(p.b), py(p.b));
+    if (d < bd){ bd = d; best = p; }
+  }
+  return best;
+}
+function setTool(t){ tool = t; pending = null; selected = null; setMsg(''); renderAll(); }
+
+board.addEventListener('pointermove', e => {
+  if (tool === 'select' || tool === 'E') return;
+  const {p} = coords(e);
+  if (!hover || !same(hover, p)){ hover = p; renderBoard(); }
+});
+board.addEventListener('pointerleave', () => { if (hover){ hover = null; renderBoard(); } });
+board.addEventListener('click', e => {
+  const {x, y, p} = coords(e);
+  setMsg('');
+  if (tool === 'select'){ const h = hit(x, y); selected = h ? h.id : null; renderAll(); return; }
+  if (tool === 'E'){ const h = hit(x, y); if (h) removePart(h.id); return; }
+  if (tool === 'G'){
+    if (parts.some(q => q.type === 'G' && same(q.a, p))){ setMsg('There is already a ground there.'); return; }
+    selected = addPart('G', p); changed(); return;
+  }
+  if (!pending){ pending = p; renderAll(); return; }
+  if (same(pending, p)){ pending = null; renderAll(); return; }
+  const len = Math.hypot(p[0] - pending[0], p[1] - pending[1]);
+  if (tool !== 'W' && len < 2){ setMsg('Resistors and sources need at least 2 grid squares between their ends.'); return; }
+  if (parts.some(q => q.type === tool && ((same(q.a, pending) && same(q.b, p)) || (same(q.a, p) && same(q.b, pending))))){
+    setMsg('That part is already there.'); return;
+  }
+  const id = addPart(tool, pending, p, tool === 'V' ? 12 : tool === 'R' ? 1000 : undefined);
+  selected = tool === 'W' ? null : id;
+  pending = tool === 'W' ? p : null;
+  changed();
+});
+
+document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+$('#run').addEventListener('click', () => { results = solveCircuit(parts); stale = false; renderAll(); });
+$('#example').addEventListener('click', loadExample);
+$('#clear').addEventListener('click', () => {
+  parts = []; counters = {V:0, R:0}; selected = null; pending = null; results = null; stale = false; setMsg(''); renderAll();
+});
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const map = {s:'select', v:'V', r:'R', w:'W', g:'G', e:'E'};
+  if (map[k]){ setTool(map[k]); return; }
+  if (k === 'escape'){ pending = null; renderAll(); }
+  if ((k === 'delete' || k === 'backspace') && selected){ e.preventDefault(); removePart(selected); }
+});
+
+loadExample();
+</script>
+</body>
+</html>
