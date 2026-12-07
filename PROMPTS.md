@@ -14,3 +14,8 @@
 **Prompt:** Extend my DC circuit simulator so it can solve any circuit of one DC source and several resistors, including parallel and mixed (series plus parallel) connections, using nodal analysis (G·V = I). Show every node voltage and every resistor current. Explain how the solver builds the G matrix before writing the code. Give me the complete updated index.html.
 **Result:** Worked
 **Notes:** Tested a mixed circuit: 12 V source, R1 = 1k in series with R2 = 2k in parallel with (R3 = 1k + R4 = 3k). Hand calculation: total R = 2.333k, I = 5.143 mA, N2 = 6.857 V, N3 = 5.143 V. Simulator matched all node voltages and branch currents. KCL at N2 checks (3.429 + 1.714 = 5.143 mA).
+
+## Prompt 4
+**Prompt:** Add a new circuit to the "Load example" dropdown in my simulator called "Circuit 2: R1 in series with R2 parallel R3". It has a 12 V source, R1 = 1 kΩ from the source + node to node N2, R2 = 3 kΩ and R3 = 6 kΩ side by side from N2 to ground, and a ground at the source −. Wire it correctly so pressing Run gives source current 4 mA, N2 = 8 V, R2 = 2.667 mA and R3 = 1.333 mA. Do not change anything else. Give me the complete updated index.html.
+**Result:** Worked 
+**Notes:** Added Circuit 2 as a loadable example. Hand calculation: I = 4 mA, N2 = 8 V, R2 = 2.667 mA, R3 = 1.333 mA. Simulator matched.
