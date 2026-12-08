@@ -147,6 +147,7 @@ details.sys td.eq{color:var(--muted); text-align:center; padding-left:4px}
       <option value="parallel">Three in parallel</option>
       <option value="mixed">Series + parallel</option>
       <option value="circuit2">Circuit 2: R1 in series with R2 parallel R3</option>
+      <option value="circuit3">Circuit 3: R1 in series with R2 parallel R3</option>
     </select>
     <button class="ghost" type="button" id="clear">Clear</button>
   </div>
@@ -399,6 +400,14 @@ function loadExample(kind){
     addPart('R', [2,1], [5,1], 1000);  // R1: source + to N2
     addPart('R', [5,1], [5,6], 3000);  // R2: N2 to ground
     addPart('R', [8,1], [8,6], 6000);  // R3: N2 to ground, beside R2
+    wires([[[5,1],[8,1]], [[2,6],[5,6]], [[5,6],[8,6]]]);
+    addPart('G', [2,6]);
+  } else if (kind === 'circuit3'){
+    // Circuit 3: R1 in series with R2 || R3, ground at the source minus
+    addPart('V', [2,1], [2,6], 12);
+    addPart('R', [2,1], [5,1], 600);   // R1: source + to N2
+    addPart('R', [5,1], [5,6], 1200);  // R2: N2 to ground
+    addPart('R', [8,1], [8,6], 1200);  // R3: N2 to ground, beside R2
     wires([[[5,1],[8,1]], [[2,6],[5,6]], [[5,6],[8,6]]]);
     addPart('G', [2,6]);
   } else {
