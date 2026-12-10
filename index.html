@@ -52,6 +52,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   padding:10px 28px; font-size:15px; font-weight:600; letter-spacing:.02em;
 }
 .run:hover{filter:brightness(1.08)}
+.runbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
 .tools{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
 .tools .spacer{flex:1 1 20px}
 .tool, .ghost{
@@ -130,7 +131,10 @@ details.sys td.eq{color:var(--muted); text-align:center; padding-left:4px}
       <h1>Nodal Bench</h1>
       <p class="sub">Draw a circuit with one DC source and any series, parallel or mixed resistors. Press Run to solve G·V = I and read every node voltage and resistor current.</p>
     </div>
-    <button id="run" class="run" type="button">Run</button>
+    <div class="runbar">
+      <select class="ghost" id="circuit" aria-label="Circuit to solve"></select>
+      <button id="run" class="run" type="button">Run</button>
+    </div>
   </header>
 
   <div class="tools" role="toolbar" aria-label="Tools">
@@ -170,7 +174,7 @@ details.sys td.eq{color:var(--muted); text-align:center; padding-left:4px}
 <script>
 /* solver:start */
 // ---- Pure helpers and the nodal-analysis solver (no DOM) ----
-const PREFIXES = [[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'\u00B5'],[1e-9,'n'],[1e-12,'p']];
+const PREFIXES = [[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
 
 function si(x, unit){
   if (!isFinite(x) || Math.abs(x) < 1e-14) return '0 ' + unit;
@@ -183,22 +187,33 @@ function plain(x){ // editable text for the value box, e.g. 4700 -> "4.7k"
   if (!isFinite(x) || x === 0) return '0';
   const a = Math.abs(x);
   const p = PREFIXES.find(([s]) => a >= s * 0.9995) || PREFIXES[PREFIXES.length - 1];
-  return (+(x / p[0]).toPrecision(6)) + p[1].replace('\u00B5', 'u');
+  return (+(x / p[0]).toPrecision(6)) + p[1].replace('µ', 'u');
 }
 
 function parseValue(str){ // "4.7k", "10m", "1M", "2u", "5V", "1kΩ" -> number, or NaN
-  const s = String(str).trim().replace(/\s+/g, '').replace(/(ohms?|\u03A9|volts?|v)$/i, '');
-  const m = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([pnu\u00B5mkKMG]?)$/.exec(s);
+  const s = String(str).trim().replace(/\s+/g, '').replace(/(ohms?|Ω|volts?|v)$/i, '');
+  const m = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([pnuµmkKMG]?)$/.exec(s);
   if (!m) return NaN;
-  const mult = {p:1e-12,n:1e-9,u:1e-6,'\u00B5':1e-6,m:1e-3,'':1,k:1e3,K:1e3,M:1e6,G:1e9}[m[2]];
+  const mult = {p:1e-12,n:1e-9,u:1e-6,'µ':1e-6,m:1e-3,'':1,k:1e3,K:1e3,M:1e6,G:1e9}[m[2]];
   return parseFloat(m[1]) * mult;
 }
 
-// parts: {id, type:'V'|'R'|'W'|'G', name, a:[x,y], b:[x,y], value}
-// V: a is the + terminal. G: only `a`.
-//
-// Nodal analysis G·V = I for ONE ideal DC source and any number of resistors.
-//  1. Wires/grounds merge grid points into nets. Each net is a node; ground = node 0 (dropped).
+// A circuit is plain data:
+//   {name, nodes, parts:[{type:'V'|'R', a, b, value, name?, id?}]}
+//   nodes = number of nodes INCLUDING ground. Node 0 is ground; a and b are node numbers.
+//   V: a is the + terminal, value in volts.  R: value in ohms.
+function shapeError(circuit){
+  const ps = circuit.parts || [];
+  const sources = ps.filter(p => p.type === 'V').length;
+  if (!ps.length) return 'Place a source and at least one resistor first.';
+  if (sources === 0) return 'Add a voltage source.';
+  if (sources > 1) return 'This bench solves one DC source at a time. Delete the extra sources.';
+  if (!ps.some(p => p.type === 'R')) return 'Add at least one resistor.';
+  return null;
+}
+
+// solve(circuit): nodal analysis G·V = I for ONE ideal DC source and any number of resistors.
+//  1. Nodes 1..n are the unknown voltages; node 0 (ground) is dropped from the matrix.
 //  2. Each resistor stamps its conductance g = 1/R into G:
 //       G[a][a] += g, G[b][b] += g, G[a][b] -= g, G[b][a] -= g   (ground rows/cols skipped)
 //     Parallel parts add into the same entries; series parts create extra nodes.
@@ -206,48 +221,31 @@ function parseValue(str){ // "4.7k", "10m", "1M", "2u", "5V", "1kΩ" -> number, 
 //       - a source terminal on ground fixes the other node; its column moves to the right side (I)
 //       - a floating source makes a supernode: rows e and k are summed, column e folds into column k
 //  4. Solve the reduced system by Gaussian elimination, then rebuild every node voltage.
-function solveCircuit(parts){
-  const key = p => p[0] + ',' + p[1];
-  const parent = new Map();
-  const find = k => {
-    if (!parent.has(k)) parent.set(k, k);
-    let r = k;
-    while (parent.get(r) !== r) r = parent.get(r);
-    let c = k;
-    while (c !== r){ const n = parent.get(c); parent.set(c, r); c = n; }
-    return r;
-  };
-  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+function solve(circuit){
+  const shape = shapeError(circuit);
+  if (shape) return {ok:false, error:shape};
+  if (!Number.isInteger(circuit.nodes) || circuit.nodes < 1)
+    return {ok:false, error:'The circuit needs a node count of at least 1 (node 0 is ground).'};
+  const n = circuit.nodes - 1;
 
-  const comps = parts.filter(p => p.type === 'R' || p.type === 'V');
-  const grounds = parts.filter(p => p.type === 'G');
-  const srcCount = comps.filter(c => c.type === 'V').length;
-  if (!comps.length) return {ok:false, error:'Place a source and at least one resistor first.'};
-  if (srcCount === 0) return {ok:false, error:'Add a voltage source.'};
-  if (srcCount > 1) return {ok:false, error:'This bench solves one DC source at a time. Delete the extra sources.'};
-  if (!comps.some(c => c.type === 'R')) return {ok:false, error:'Add at least one resistor.'};
-  if (!grounds.length) return {ok:false, error:'Add a ground. Every node voltage is measured against it.'};
-
-  // 1. Wires merge grid points into nets; all grounds are one net.
-  for (const p of parts){ find(key(p.a)); if (p.b) find(key(p.b)); }
-  for (const p of parts) if (p.type === 'W') union(key(p.a), key(p.b));
-  for (const g of grounds) union(key(g.a), key(grounds[0].a));
-
-  // 2. Number the nets: ground = 0, the rest 1..n in order of first use.
-  const net = new Map([[find(key(grounds[0].a)), 0]]);
-  let n = 0;
-  const idx = pt => { const r = find(key(pt)); if (!net.has(r)) net.set(r, ++n); return net.get(r); };
-  const ends = comps.map(c => ({c, ia: idx(c.a), ib: idx(c.b)}));
-
-  for (const {c, ia, ib} of ends){
-    if (!isFinite(c.value)) return {ok:false, error:c.name + ' has no valid value.'};
-    if (c.type === 'R' && !(c.value > 0)) return {ok:false, error:c.name + ' needs a resistance above 0.'};
-    if (c.type === 'V' && ia === ib) return {ok:false, error:c.name + ' has both terminals on the same node, which shorts it.'};
+  // 1. Name and check every part.
+  const count = {V:0, R:0};
+  const ends = [];
+  const onGrid = x => Number.isInteger(x) && x >= 0 && x <= n;
+  for (const [i, c] of circuit.parts.entries()){
+    if (c.type !== 'V' && c.type !== 'R') return {ok:false, error:'Part ' + (i + 1) + ' has an unknown type. Use V or R.'};
+    count[c.type]++;
+    const name = c.name || c.type + count[c.type];
+    if (!onGrid(c.a) || !onGrid(c.b)) return {ok:false, error:name + ' is attached to a node that does not exist.'};
+    if (!isFinite(c.value)) return {ok:false, error:name + ' has no valid value.'};
+    if (c.type === 'R' && !(c.value > 0)) return {ok:false, error:name + ' needs a resistance above 0.'};
+    if (c.type === 'V' && c.a === c.b) return {ok:false, error:name + ' has both terminals on the same node, which shorts it.'};
+    ends.push({c, name, id:c.id === undefined ? i : c.id, ia:c.a, ib:c.b});
   }
   const src = ends.find(e => e.c.type === 'V');
   const rs = ends.filter(e => e.c.type === 'R');
 
-  // 3. Build the full conductance matrix from resistors only (nodes 1..n -> rows 0..n-1).
+  // 2. Build the full conductance matrix from resistors only (nodes 1..n -> rows 0..n-1).
   const Gf = Array.from({length:n}, () => new Array(n).fill(0));
   for (const {c, ia, ib} of rs){
     if (ia === ib) continue; // both ends on one node: shorted, no current
@@ -257,7 +255,7 @@ function solveCircuit(parts){
     if (ia > 0 && ib > 0){ Gf[ia-1][ib-1] -= g; Gf[ib-1][ia-1] -= g; }
   }
 
-  // 4. Eliminate the node the source pins: V_e = V_k + c0.
+  // 3. Eliminate the node the source pins: V_e = V_k + c0.
   const Vs = src.c.value, p = src.ia, m = src.ib;
   let e, k, c0;
   if (m === 0){ e = p; k = 0; c0 = Vs; }
@@ -284,14 +282,14 @@ function solveCircuit(parts){
 
   const Gd = A.map(r => r.slice()), Id = z.slice(); // kept for display
 
-  // 5. Gaussian elimination with partial pivoting.
+  // 4. Gaussian elimination with partial pivoting.
   let scale = 0;
   for (const row of A) for (const v of row) scale = Math.max(scale, Math.abs(v));
   const singular = {ok:false, error:'No unique solution. Check for a part or node with no path to ground, or a resistor network cut off from the source.'};
   for (let c = 0; c < N; c++){
     let piv = c;
     for (let r = c + 1; r < N; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
-    if (Math.abs(A[piv][c]) < 1e-13 * scale) return singular;
+    if (Math.abs(A[piv][c]) <= 1e-13 * scale) return singular;
     [A[c], A[piv]] = [A[piv], A[c]]; [z[c], z[piv]] = [z[piv], z[c]];
     for (let r = c + 1; r < N; r++){
       const f = A[r][c] / A[c][c];
@@ -307,7 +305,7 @@ function solveCircuit(parts){
     x[r] = s / A[r][r];
   }
 
-  // 6. Rebuild every node voltage, including the eliminated one.
+  // 5. Rebuild every node voltage, including the eliminated one.
   const V = new Array(n + 1).fill(0);
   free.forEach((nd, j) => { V[nd] = x[j]; });
   V[e] = V[k] + c0;
@@ -320,14 +318,10 @@ function solveCircuit(parts){
     else if (ib === p) isrc += (V[ib] - V[ia]) / c.value;
   }
 
-  // 7. Package results.
+  // 6. Package results.
   const nodes = V.map((v, i) => ({index:i, name:i ? 'N' + i : 'GND', v:Math.abs(v) < 1e-12 ? 0 : v, pt:null}));
-  for (const {c, ia, ib} of ends){
-    if (ia > 0 && !nodes[ia].pt) nodes[ia].pt = c.a;
-    if (ib > 0 && !nodes[ib].pt) nodes[ib].pt = c.b;
-  }
   const nm = i => nodes[i].name;
-  const branches = ends.map(({c, ia, ib}) => {
+  const branches = ends.map(({c, name, id, ia, ib}) => {
     let i0, from, to, dv;
     if (c.type === 'R'){ dv = V[ia] - V[ib]; i0 = dv / c.value; from = ia; to = ib; }
     else { dv = c.value; i0 = isrc; from = ib; to = ia; }
@@ -335,13 +329,89 @@ function solveCircuit(parts){
     let dir = 0; // along the part's a->b axis: +1 toward b, -1 toward a
     if (i0 !== 0) dir = c.type === 'R' ? (i0 > 0 ? 1 : -1) : (i0 > 0 ? -1 : 1);
     if (i0 < 0){ [from, to] = [to, from]; }
-    return {id:c.id, name:c.name, type:c.type, value:c.value, dv:Math.abs(dv) < 1e-12 ? 0 : dv,
+    return {id, name, type:c.type, value:c.value, dv:Math.abs(dv) < 1e-12 ? 0 : dv,
             i:Math.abs(i0), from:nm(from), to:nm(to), dir};
   });
   const system = {labels:free.map(nm), G:Gd, I:Id, fixed:{node:nm(e), ref:nm(k), c0}};
   return {ok:true, nodes, branches, system};
 }
 /* solver:end */
+
+// ---- Circuits as plain data (node 0 = ground; V's a is its + terminal) ----
+const circuits = [
+  {name:'Series + parallel', nodes:4, parts:[            // R1 in series with R2 || (R3 + R4)
+    {type:'V', a:1, b:0, value:12},
+    {type:'R', a:1, b:2, value:1000},
+    {type:'R', a:2, b:0, value:2000},
+    {type:'R', a:2, b:3, value:1000},
+    {type:'R', a:3, b:0, value:3000}]},
+  {name:'Series divider', nodes:3, parts:[
+    {type:'V', a:1, b:0, value:12},
+    {type:'R', a:1, b:2, value:1000},
+    {type:'R', a:2, b:0, value:1000}]},
+  {name:'Three in parallel', nodes:2, parts:[
+    {type:'V', a:1, b:0, value:12},
+    {type:'R', a:1, b:0, value:1000},
+    {type:'R', a:1, b:0, value:2000},
+    {type:'R', a:1, b:0, value:2000}]},
+  {name:'Circuit 2: R1 in series with R2 parallel R3', nodes:3, parts:[
+    {type:'V', a:1, b:0, value:12},
+    {type:'R', a:1, b:2, value:1000},
+    {type:'R', a:2, b:0, value:3000},
+    {type:'R', a:2, b:0, value:6000}]},
+  {name:'Circuit 3: R1 in series with R2 parallel R3', nodes:3, parts:[
+    {type:'V', a:1, b:0, value:12},
+    {type:'R', a:1, b:2, value:600},
+    {type:'R', a:2, b:0, value:1200},
+    {type:'R', a:2, b:0, value:1200}]}
+];
+
+// The drawing on the board is turned into the same plain data, so it goes through solve() too.
+function boardToCircuit(parts){
+  const key = p => p[0] + ',' + p[1];
+  const parent = new Map();
+  const find = k => {
+    if (!parent.has(k)) parent.set(k, k);
+    let r = k;
+    while (parent.get(r) !== r) r = parent.get(r);
+    let c = k;
+    while (c !== r){ const n = parent.get(c); parent.set(c, r); c = n; }
+    return r;
+  };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+  const comps = parts.filter(p => p.type === 'R' || p.type === 'V');
+  const grounds = parts.filter(p => p.type === 'G');
+
+  // Wires merge grid points into nets; all grounds are one net.
+  for (const p of parts){ find(key(p.a)); if (p.b) find(key(p.b)); }
+  for (const p of parts) if (p.type === 'W') union(key(p.a), key(p.b));
+  for (const g of grounds) union(key(g.a), key(grounds[0].a));
+
+  // Number the nets: ground = 0, the rest 1..n in order of first use.
+  const net = new Map();
+  if (grounds.length) net.set(find(key(grounds[0].a)), 0);
+  let n = 0;
+  const idx = pt => { const r = find(key(pt)); if (!net.has(r)) net.set(r, ++n); return net.get(r); };
+  const pts = {}; // node number -> grid point, for the voltage tags
+  const list = comps.map(c => {
+    const a = idx(c.a), b = idx(c.b);
+    if (a > 0 && !pts[a]) pts[a] = c.a;
+    if (b > 0 && !pts[b]) pts[b] = c.b;
+    return {type:c.type, a, b, value:c.value, id:c.id, name:c.name};
+  });
+  return {circuit:{name:'Board drawing', nodes:n + 1, parts:list}, pts, noGround:!grounds.length};
+}
+
+function solveBoard(parts){
+  const {circuit, pts, noGround} = boardToCircuit(parts);
+  const shape = shapeError(circuit);
+  if (shape) return {ok:false, error:shape, onBoard:true};
+  if (noGround) return {ok:false, error:'Add a ground. Every node voltage is measured against it.', onBoard:true};
+  const r = solve(circuit);
+  r.onBoard = true;
+  if (r.ok) r.nodes.forEach(nd => { nd.pt = pts[nd.index] || null; });
+  return r;
+}
 
 // ---- Editor state ----
 const STEP = 40, M = 20, COLS = 12, ROWS = 8;
@@ -369,14 +439,15 @@ function addPart(type, a, b, value){
   parts.push({id, type, name, a, b, value});
   return id;
 }
-function changed(){ if (results) stale = true; renderAll(); }
+function useBoard(){ $('#circuit').value = 'board'; }
+function changed(){ useBoard(); if (results) stale = true; renderAll(); }
 function removePart(id){ parts = parts.filter(p => p.id !== id); if (selected === id) selected = null; changed(); }
 function setMsg(t){ $('#msg').textContent = t || ''; }
 
 function wires(list){ for (const [a, b] of list) addPart('W', a, b); }
 
 function loadExample(kind){
-  parts = []; counters = {V:0, R:0}; nextId = 1; selected = null; pending = null;
+  parts = []; counters = {V:0, R:0}; nextId = 1; selected = null; pending = null; useBoard();
   if (kind === 'parallel'){
     // 12 V across three parallel resistors
     addPart('V', [2,1], [2,5], 12);
@@ -418,7 +489,7 @@ function loadExample(kind){
     addPart('W', [3,6], [7,6]);
     addPart('G', [3,6]);
   }
-  results = solveCircuit(parts); stale = false; setMsg('');
+  results = solveBoard(parts); stale = false; setMsg('');
   renderAll();
 }
 
@@ -441,7 +512,7 @@ function partSvg(p){
            `<path class="ink thick" d="M${c-4} -14V14M${c+4} -7V7"/>`;
   }
   let arrow = '';
-  const br = results && results.ok && !stale ? results.branches.find(b => b.id === p.id) : null;
+  const br = results && results.ok && results.onBoard && !stale ? results.branches.find(b => b.id === p.id) : null;
   if (br && br.dir) arrow = `<path class="arrow" transform="translate(9 0) scale(${br.dir} 1)" d="M-3 -4L5 0L-3 4Z"/>`;
   let text = '';
   if (p.type !== 'W'){
@@ -471,7 +542,7 @@ function renderBoard(){
     const k = pt.join(); if (seen.has(k)) continue; seen.add(k);
     s += `<circle class="junction" cx="${px(pt)}" cy="${py(pt)}" r="3.5"/>`;
   }
-  if (results && results.ok && !stale){
+  if (results && results.ok && results.onBoard && !stale){
     for (const nd of results.nodes){
       if (!nd.pt) continue;
       const t = nd.name + ' \u00B7 ' + si(nd.v, 'V'), w = t.length * 6.7 + 10;
@@ -537,6 +608,7 @@ function renderResults(){
   const br = results.branches.map(b =>
     `<tr><td>${b.name}</td><td class="num ii">${si(b.i, 'A')}</td><td>${b.from} \u2192 ${b.to}</td><td class="num">${si(b.dv, 'V')}</td></tr>`).join('');
   el.innerHTML = `<h2>Results</h2>
+    ${results.name ? `<p class="note" style="margin:-4px 0 8px">Circuit: ${results.name}</p>` : ''}
     ${stale ? '<p class="stale">Circuit changed since the last run. Press Run again.</p>' : ''}
     <div class="res${stale ? ' dim' : ''}">
       <h3>Node voltages</h3>
@@ -612,10 +684,19 @@ board.addEventListener('click', e => {
 });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
-$('#run').addEventListener('click', () => { results = solveCircuit(parts); stale = false; renderAll(); });
+$('#circuit').innerHTML = '<option value="board">Board drawing</option>' + circuits.map((c, i) => `<option value="${i}">${c.name}</option>`).join('');
+function runSelected(){
+  const v = $('#circuit').value;
+  if (v === 'board') return solveBoard(parts);
+  const r = solve(circuits[+v]);
+  r.name = circuits[+v].name;
+  return r;
+}
+$('#run').addEventListener('click', () => { results = runSelected(); stale = false; renderAll(); });
+$('#circuit').addEventListener('change', () => { if (results) stale = true; renderAll(); });
 $('#example').addEventListener('change', e => { loadExample(e.target.value); e.target.selectedIndex = 0; });
 $('#clear').addEventListener('click', () => {
-  parts = []; counters = {V:0, R:0}; selected = null; pending = null; results = null; stale = false; setMsg(''); renderAll();
+  parts = []; counters = {V:0, R:0}; selected = null; pending = null; results = null; stale = false; setMsg(''); useBoard(); renderAll();
 });
 document.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
