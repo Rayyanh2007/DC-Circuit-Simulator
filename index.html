@@ -363,7 +363,11 @@ const circuits = [
     {type:'V', a:1, b:0, value:12},
     {type:'R', a:1, b:2, value:600},
     {type:'R', a:2, b:0, value:1200},
-    {type:'R', a:2, b:0, value:1200}]}
+    {type:'R', a:2, b:0, value:1200}]},
+  {name:'Circuit 1: two 1 kΩ resistors in series', nodes:3, parts:[
+    {type:'V', a:1, b:0, value:12},
+    {type:'R', a:1, b:2, value:1000},
+    {type:'R', a:2, b:0, value:1000}]}
 ];
 
 // The drawing on the board is turned into the same plain data, so it goes through solve() too.
