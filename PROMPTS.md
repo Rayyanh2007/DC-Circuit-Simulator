@@ -55,3 +55,8 @@
 **Prompt:** Add a circuit 7 to the Load example dropdown, after Circuit 6. It is another mixed circuit: a 12 V source feeding R1 = 6 kΩ in parallel with R2 = 3 kΩ, then in series with R3 = 4 kΩ in parallel with R4 = 12 kΩ, back to ground. Keep the solver generic and don't change it. Give me the complete updated index.html.
 **Result:** Worked
 **Notes:** Added Circuit 7 as a new example in `loadExample()` and a new dropdown option. Hand calculation: R1 ∥ R2 = 2 kΩ, R3 ∥ R4 = 3 kΩ, total = 5 kΩ, I = 2.4 mA, N2 = 7.2 V, R1 = 0.8 mA, R2 = 1.6 mA, R3 = 1.8 mA, R4 = 0.6 mA. KCL checks (0.8 + 1.6 = 2.4 mA and 1.8 + 0.6 = 2.4 mA). Simulator matched as I ran.
+
+## Prompt 12
+**Prompt:** Add a circuit 8 to the Load example dropdown, after Circuit 7. It is a bridge circuit that cannot be reduced with series and parallel rules: 12 V source, R1 = 2 kΩ from N1 to N2, R2 = 4 kΩ from N1 to N3, R3 = 4 kΩ from N2 to ground, R4 = 2 kΩ from N3 to ground, and a bridge resistor R5 = 4 kΩ between N2 and N3. Keep the solver generic and don't change it. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Added Circuit 8 as a new example in `loadExample()` and a new dropdown option. Hand calculation by KCL at N2 and N3: 4·N2 − N3 = 24 and 4·N3 − N2 = 12, so N2 = 7.2 V and N3 = 4.8 V. R1 = 2.4 mA, R2 = 1.8 mA, R3 = 1.8 mA, R4 = 2.4 mA, R5 = 0.6 mA, source current = 4.2 mA. KCL checks at both nodes. Simulator matched as I ran.
