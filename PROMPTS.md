@@ -45,3 +45,8 @@
 **Prompt:** Add a circuit 5 to the Load example dropdown. It is a mixed circuit: 12 V source, R1 = 1 kΩ in series, then R2 = 6 kΩ in parallel with R3 = 2 kΩ in series with R4 = 4 kΩ. Also list the examples in numeric order (Test Circuit, then Circuit 1 to 5). Keep the solver generic and don't change it.
 **Result:** Worked
 **Notes:** Added Circuit 5 as a new example in `loadExample()` and a new dropdown option. Hand calculation: R3 + R4 = 6 kΩ, in parallel with R2 = 3 kΩ, total = 4 kΩ, I = 3 mA, N2 = 9 V, N3 = 6 V, R2, R3 and R4 carry 1.5 mA each. KCL at N2 checks (1.5 + 1.5 = 3 mA). Simulator matched after I ran it.
+
+## Prompt 10
+**Prompt:** Add a circuit 6 to the Load example dropdown, after Circuit 5. It is another mixed circuit: 12 V source, R1 = 1 kΩ in series, then R2 = 4 kΩ in parallel with R3 = 4 kΩ, then R4 = 3 kΩ in series to ground. Keep the solver generic and don't change it. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Added Circuit 6 as a new example in `loadExample()` and a new dropdown option. Hand calculation: R2 ∥ R3 = 2 kΩ, total = 1 kΩ + 2 kΩ + 3 kΩ = 6 kΩ, I = 2 mA, N2 = 10 V, N3 = 6 V, R1 and R4 carry 2 mA, R2 and R3 carry 1 mA each. KCL at N2 checks (1 + 1 = 2 mA). Simulator matched after I ran it.
