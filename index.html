@@ -153,6 +153,7 @@ details.sys td.eq{color:var(--muted); text-align:center; padding-left:4px}
       <option value="parallel">Circuit 4: R1, R2 and R3 in parallel</option>
       <option value="circuit5">Circuit 5: R1 in series with R2 parallel (R3 + R4)</option>
       <option value="circuit6">Circuit 6: R1 in series with (R2 parallel R3) in series with R4</option>
+      <option value="circuit7">Circuit 7: (R1 parallel R2) in series with (R3 parallel R4)</option>
     </select>
     <button class="ghost" type="button" id="clear">Clear</button>
   </div>
@@ -471,6 +472,15 @@ function loadExample(kind){
     addPart('R', [5,4], [5,6], 3000);  // R4: N3 to ground
     wires([[[5,1],[8,1]], [[5,4],[8,4]], [[2,6],[5,6]]]);
     addPart('G', [2,6]);
+  } else if (kind === 'circuit7'){
+    // Circuit 7: (R1 || R2) in series with (R3 || R4), ground at the source minus
+    addPart('V', [2,1], [2,7], 12);
+    addPart('R', [4,1], [4,4], 6000);   // R1: N1 to N2
+    addPart('R', [6,1], [6,4], 3000);   // R2: N1 to N2, beside R1
+    addPart('R', [4,4], [4,7], 4000);   // R3: N2 to ground
+    addPart('R', [6,4], [6,7], 12000);  // R4: N2 to ground, beside R3
+    wires([[[2,1],[4,1]], [[4,1],[6,1]], [[4,4],[6,4]], [[2,7],[4,7]], [[4,7],[6,7]]]);
+    addPart('G', [2,7]);
   } else {
     // simple Test Circuit: R1 and R2 in series
     addPart('V', [3,2], [3,6], 12);
