@@ -26,3 +26,7 @@
 **Result:** same answer
 **Worked?** Yes 
 **Notes:** Circuits are now data in the `circuits` array. The solver is written once. Renamed load examples to more meaningful names.
+
+## Prompt 6
+**Prompt:** Remove the option of board drawing from this simulator code.
+**Result:** Removed the "Board drawing" dropdown. Run now always solves the circuit drawn on the board, and presets are loaded only through "Load example".
