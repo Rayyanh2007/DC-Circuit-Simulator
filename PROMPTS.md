@@ -17,16 +17,31 @@
 
 ## Prompt 4
 **Prompt:** Add a new circuit to the "Load example" dropdown in my simulator called "Circuit 2: R1 in series with R2 parallel R3". It has a 12 V source, R1 = 1 kΩ from the source + node to node N2, R2 = 3 kΩ and R3 = 6 kΩ side by side from N2 to ground, and a ground at the source −. Wire it correctly so pressing Run gives source current 4 mA, N2 = 8 V, R2 = 2.667 mA and R3 = 1.333 mA. Do not change anything else. Give me the complete updated index.html.
-**Result:** Worked 
+**Result:** Worked
 **Notes:** Added Circuit 2 as a loadable example. Hand calculation: I = 4 mA, N2 = 8 V, R2 = 2.667 mA, R3 = 1.333 mA. Simulator matched.
 
 ## Prompt 5
 **Prompt:** Refactor this into one generic `solve(circuit)` function using nodal analysis. Each circuit must be plain data like `{name, nodes, parts:[{type:'V' or 'R', a, b, value}]}`, with node 0 as ground. Keep the current circuit as the first entry in a `circuits` array. Add a dropdown to pick a circuit and a Run button that solves the selected one. Don't change anything else.
 **Test:** The existing circuit gives the same answer as before the refactor.
-**Result:** same answer
-**Worked?** Yes 
-**Notes:** Circuits are now data in the `circuits` array. The solver is written once. Renamed load examples to more meaningful names.
+**Result:** Worked
+**Notes:** The solver is now one generic `solve(circuit)` function that takes a circuit as plain data. The drawing on the board is converted into that data, and the examples are loaded through `loadExample()`. The solver is written once and no circuit needs its own solving code. Renamed load examples to more meaningful names.
 
 ## Prompt 6
 **Prompt:** Remove the option of board drawing from this simulator code.
-**Result:** Removed the "Board drawing" dropdown. Run now always solves the circuit drawn on the board, and presets are loaded only through "Load example".
+**Result:** Worked
+**Notes:** Removed the "Board drawing" dropdown. Run now always solves the circuit drawn on the board, and presets are loaded only through "Load example".
+
+## Prompt 7
+**Prompt:**Add a new circuit to the "Load example" dropdown in my simulator called "Circuit 3: R1 in series with R2 parallel R3". It has a 12 V source, R1 = 600 Ω from the source + node to node N2, R2 = 1.2 kΩ and R3 = 1.2 kΩ side by side from N2 to ground, and a ground at the source −. Wire it correctly so pressing Run gives source current 10 mA, N2 = 6 V, and 5 mA in each of R2 and R3. Do not change anything else, and keep my existing examples. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Circuit 3: 12 V source, R1 = 600 Ω in series with R2 = 1.2 kΩ parallel R3 = 1.2 kΩ. Hand calculation: parallel part = 600 Ω, total = 1.2 kΩ, I = 10 mA, N2 = 6 V, R2 and R3 carry 5 mA each. Simulator matched.
+
+## Prompt 8 (manual change)
+**Prompt:** (none, I edited index.html myself) Renamed the "series+parallel" example to "Circuit 1" and the three-resistors-in-parallel example to "Circuit 4".
+**Result:** Worked
+**Notes:** Circuit 4: 12 V across R1 = 1 kΩ, R2 = 2 kΩ and R3 = 2 kΩ in parallel. Hand calculation: Req = 500 Ω, source current = 24 mA, branch currents 12 mA, 6 mA and 6 mA. Simulator matched.
+
+## Prompt 9
+**Prompt:** Add a circuit 5 to the Load example dropdown. It is a mixed circuit: 12 V source, R1 = 1 kΩ in series, then R2 = 6 kΩ in parallel with R3 = 2 kΩ in series with R4 = 4 kΩ. Also list the examples in numeric order (Test Circuit, then Circuit 1 to 5). Keep the solver generic and don't change it.
+**Result:** Worked
+**Notes:** Added Circuit 5 as a new example in `loadExample()` and a new dropdown option. Hand calculation: R3 + R4 = 6 kΩ, in parallel with R2 = 3 kΩ, total = 4 kΩ, I = 3 mA, N2 = 9 V, N3 = 6 V, R2, R3 and R4 carry 1.5 mA each. KCL at N2 checks (1.5 + 1.5 = 3 mA). Simulator matched after I ran it.
