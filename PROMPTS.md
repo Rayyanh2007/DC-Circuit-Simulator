@@ -19,3 +19,10 @@
 **Prompt:** Add a new circuit to the "Load example" dropdown in my simulator called "Circuit 2: R1 in series with R2 parallel R3". It has a 12 V source, R1 = 1 kΩ from the source + node to node N2, R2 = 3 kΩ and R3 = 6 kΩ side by side from N2 to ground, and a ground at the source −. Wire it correctly so pressing Run gives source current 4 mA, N2 = 8 V, R2 = 2.667 mA and R3 = 1.333 mA. Do not change anything else. Give me the complete updated index.html.
 **Result:** Worked 
 **Notes:** Added Circuit 2 as a loadable example. Hand calculation: I = 4 mA, N2 = 8 V, R2 = 2.667 mA, R3 = 1.333 mA. Simulator matched.
+
+## Prompt 5
+**Prompt:** Refactor this into one generic `solve(circuit)` function using nodal analysis. Each circuit must be plain data like `{name, nodes, parts:[{type:'V' or 'R', a, b, value}]}`, with node 0 as ground. Keep the current circuit as the first entry in a `circuits` array. Add a dropdown to pick a circuit and a Run button that solves the selected one. Don't change anything else.
+**Test:** The existing circuit gives the same answer as before the refactor.
+**Result:** same answer
+**Worked?** Yes 
+**Notes:** Circuits are now data in the `circuits` array. The solver is written once. Renamed load examples to more meaningful names.

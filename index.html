@@ -147,9 +147,9 @@ details.sys td.eq{color:var(--muted); text-align:center; padding-left:4px}
     <span class="spacer"></span>
     <select class="ghost" id="example" aria-label="Load example circuit">
       <option value="" selected disabled>Load example</option>
-      <option value="series">Series divider</option>
-      <option value="parallel">Three in parallel</option>
-      <option value="mixed">Series + parallel</option>
+      <option value="series">Test Circuit: R1 and R2 in series</option>
+      <option value="parallel">Circuit 4: R1, R2 and R3 in parallel</option>
+      <option value="mixed">Circuit 1: R1 in series with R2 parallel with R3 and R4</option>
       <option value="circuit2">Circuit 2: R1 in series with R2 parallel R3</option>
       <option value="circuit3">Circuit 3: R1 in series with R2 parallel R3</option>
     </select>
@@ -339,17 +339,17 @@ function solve(circuit){
 
 // ---- Circuits as plain data (node 0 = ground; V's a is its + terminal) ----
 const circuits = [
-  {name:'Series + parallel', nodes:4, parts:[            // R1 in series with R2 || (R3 + R4)
+  {name:'Circuit 1: R1 in series with R2 parallel with R3 and R4', nodes:4, parts:[            // R1 in series with R2 || (R3 + R4)
     {type:'V', a:1, b:0, value:12},
     {type:'R', a:1, b:2, value:1000},
     {type:'R', a:2, b:0, value:2000},
     {type:'R', a:2, b:3, value:1000},
     {type:'R', a:3, b:0, value:3000}]},
-  {name:'Series divider', nodes:3, parts:[
+  {name:'Test Circuit: R1 and R2 in series', nodes:3, parts:[
     {type:'V', a:1, b:0, value:12},
     {type:'R', a:1, b:2, value:1000},
     {type:'R', a:2, b:0, value:1000}]},
-  {name:'Three in parallel', nodes:2, parts:[
+  {name:'Circuit 4: R1, R2 and R3 in parallel', nodes:2, parts:[
     {type:'V', a:1, b:0, value:12},
     {type:'R', a:1, b:0, value:1000},
     {type:'R', a:1, b:0, value:2000},
@@ -486,7 +486,7 @@ function loadExample(kind){
     wires([[[5,1],[8,1]], [[2,6],[5,6]], [[5,6],[8,6]]]);
     addPart('G', [2,6]);
   } else {
-    // simple series divider
+    // simple Test Circuit: R1 and R2 in series
     addPart('V', [3,2], [3,6], 12);
     addPart('R', [3,2], [7,2], 1000);
     addPart('R', [7,2], [7,6], 1000);
