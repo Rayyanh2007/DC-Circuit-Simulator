@@ -659,9 +659,28 @@ function coords(e){
   const r = board.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width * (COLS * STEP + 2 * M);
   const y = (e.clientY - r.top) / r.height * (ROWS * STEP + 2 * M);
-  const gx = Math.max(0, Math.min(COLS, Math.round((x - M) / STEP)));
-  const gy = Math.max(0, Math.min(ROWS, Math.round((y - M) / STEP)));
-  return {x, y, p:[gx, gy]};
+  
+  // 1. Calculate raw grid position
+  let gx = Math.round((x - M) / STEP);
+  let gy = Math.round((y - M) / STEP);
+  gx = Math.max(0, Math.min(COLS, gx));
+  gy = Math.max(0, Math.min(ROWS, gy));
+
+  // 2. MAGNETIC SNAPPING: Check if we are close to an existing component pin
+  const snapRadius = 0.6; // In grid squares. Increase for bigger magnet.
+  for (const p of parts) {
+    if (p.type === 'G') continue; // Skip ground for snapping
+    const pts = [p.a, p.b];
+    for (const pt of pts) {
+      const dx = pt[0] - gx;
+      const dy = pt[1] - gy;
+      if (Math.hypot(dx, dy) < snapRadius) {
+        return {x, y, p: [pt[0], pt[1]]}; // Snap directly to the pin
+      }
+    }
+  }
+  
+  return {x, y, p: [gx, gy]};
 }
 function distSeg(x, y, x1, y1, x2, y2){
   const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
@@ -703,17 +722,38 @@ board.addEventListener('click', e => {
   const len = Math.hypot(p[0] - pending[0], p[1] - pending[1]);
   if (tool !== 'W' && len < 2){ setMsg('Resistors and sources need at least 2 grid squares between their ends.'); return; }
   
-  // WIRE AUTO-ROUTING LOGIC
+  // --- SMART WIRE AUTO-ROUTING ---
   if (tool === 'W') {
-    if (pending[1] === p[1]) {
-      addPart('W', pending, p);
-    } else if (pending[0] === p[0]) {
+    if (pending[1] === p[1] || pending[0] === p[0]) {
+      // Straight line, just draw it
       addPart('W', pending, p);
     } else {
-      addPart('W', pending, [p[0], pending[1]]);
-      addPart('W', [p[0], pending[1]], p);
+      // Diagonal routing. We need to figure out if we should go horizontal or vertical first.
+      // Rule: If the start or end point is attached to a vertical component, go vertical first.
+      // If it's attached to a horizontal component, go horizontal first.
+      
+      let startIsVert = false;
+      let endIsVert = false;
+      
+      for (const part of parts) {
+        if (part.type === 'R' || part.type === 'V') {
+          const isVert = part.a[0] === part.b[0]; // Is component vertical?
+          if (isVert && (same(part.a, pending) || same(part.b, pending))) startIsVert = true;
+          if (isVert && (same(part.a, p) || same(part.b, p))) endIsVert = true;
+        }
+      }
+
+      // If either end is a vertical component, route vertically first to avoid crossing it
+      if (startIsVert || endIsVert) {
+        addPart('W', pending, [pending[0], p[1]]); // Vertical
+        addPart('W', [pending[0], p[1]], p);       // Horizontal
+      } else {
+        addPart('W', pending, [p[0], pending[1]]); // Horizontal
+        addPart('W', [p[0], pending[1]], p);       // Vertical
+      }
     }
   } else {
+    // Standard placement for V and R
     if (parts.some(q => q.type === tool && ((same(q.a, pending) && same(q.b, p)) || (same(q.a, p) && same(q.b, pending))))){
       setMsg('That part is already there. For a parallel branch, place the resistor on other grid points and join the ends with wires.'); return;
     }

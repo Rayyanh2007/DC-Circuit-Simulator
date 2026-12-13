@@ -81,3 +81,8 @@
 **Prompt:** My simulator should open with a clear page when I open it. It should not open any load example until I open it. Give me the complete updated index.html.
 **Result:** Worked
 **Notes:** Removed the `loadExample('mixed');` function call at the bottom of the script. Replaced it with a manual reset of all state variables (`parts`, `results`, `stale`, `selected`, `pending`) and a call to `renderAll()` so the board loads completely blank on first visit.
+
+## Prompt 18
+**Prompt:** Update the code with the smart auto-routing and magnetic snapping changes I requested earlier. I want the wire to snap to components and route intelligently to avoid shorting out vertical resistors.
+**Result:** Worked
+**Notes:** Applied the `coords(e)` update for magnetic snapping (0.6 grid radius). Applied the smart auto-routing block inside the `click` listener which checks if the start/end points are attached to vertical components (`a[0] === b[0]`). If so, it routes vertically first, preventing wires from crossing over vertical resistors.
