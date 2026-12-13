@@ -70,3 +70,8 @@
 **Prompt:** Add a circuit 10 to the Load example dropdown, after Circuit 9. It is a three-stage ladder network: 12 V source, series resistors R1 = 2 kΩ, R3 = 2 kΩ and R5 = 2 kΩ along the top, and shunt resistors R2 = 4 kΩ, R4 = 3 kΩ and R6 = 4 kΩ from each stage to ground. Keep the solver generic and don't change it. Give me the complete updated index.html.
 **Result:** Worked
 **Notes:** Added Circuit 10 as a new example in `loadExample()` and a new dropdown option. Hand calculation from the far end back: R5 + R6 = 6 kΩ, R4 ∥ 6 kΩ = 2 kΩ, R3 + 2 kΩ = 4 kΩ, R2 ∥ 4 kΩ = 2 kΩ, total = 4 kΩ, I = 3 mA. Node voltages N1 = 12 V, N2 = 6 V, N3 = 3 V, N4 = 2 V. R1 = 3 mA, R2 = 1.5 mA, R3 = 1.5 mA, R4 = 1 mA, R5 = 0.5 mA, R6 = 0.5 mA. KCL checks at N2 and N3. Simulator matched as I ran.
+
+## Prompt 15
+**Prompt:** Change the Wire tool so it works like a "click-to-connect" system. When the user clicks point A, then point B, automatically draw an L-shaped (90-degree) route between them. Add a dashed visual preview while hovering. This prevents wires from accidentally shorting out resistors and makes connecting parallel circuits easier. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Modified the click event listener to draw two separate segments (horizontal then vertical) if the points are diagonal. Added a `<path>` preview in the SVG rendering logic to show the L-shape. Verified that clicking A then B no longer draws a straight diagonal line over components.
