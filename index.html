@@ -576,7 +576,6 @@ function renderBoard(){
   const placing = tool === 'V' || tool === 'R' || tool === 'W' || tool === 'G';
   if (pending && hover && !same(pending, hover) && (tool === 'V' || tool === 'R' || tool === 'W')) {
     if (tool === 'W') {
-      // Auto-routing preview for wires (L-shape)
       s += `<path class="preview" d="M${px(pending)} ${py(pending)} L${px(hover)} ${py(pending)} L${px(hover)} ${py(hover)}" />`;
     } else {
       s += `<line class="preview" x1="${px(pending)}" y1="${py(pending)}" x2="${px(hover)}" y2="${py(hover)}"/>`;
@@ -706,17 +705,15 @@ board.addEventListener('click', e => {
   
   // WIRE AUTO-ROUTING LOGIC
   if (tool === 'W') {
-    // Route horizontally first, then vertically
     if (pending[1] === p[1]) {
-      addPart('W', pending, p); // straight horizontal
+      addPart('W', pending, p);
     } else if (pending[0] === p[0]) {
-      addPart('W', pending, p); // straight vertical
+      addPart('W', pending, p);
     } else {
       addPart('W', pending, [p[0], pending[1]]);
       addPart('W', [p[0], pending[1]], p);
     }
   } else {
-    // Standard placement for V and R
     if (parts.some(q => q.type === tool && ((same(q.a, pending) && same(q.b, p)) || (same(q.a, p) && same(q.b, pending))))){
       setMsg('That part is already there. For a parallel branch, place the resistor on other grid points and join the ends with wires.'); return;
     }
@@ -743,7 +740,13 @@ document.addEventListener('keydown', e => {
   if ((k === 'delete' || k === 'backspace') && selected){ e.preventDefault(); removePart(selected); }
 });
 
-loadExample('mixed');
+// Initialize with a completely blank canvas
+parts = []; 
+results = null; 
+stale = false; 
+selected = null; 
+pending = null;
+renderAll();
 </script>
 </body>
 </html>

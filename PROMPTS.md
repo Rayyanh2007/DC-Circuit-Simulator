@@ -75,3 +75,9 @@
 **Prompt:** Change the Wire tool so it works like a "click-to-connect" system. When the user clicks point A, then point B, automatically draw an L-shaped (90-degree) route between them. Add a dashed visual preview while hovering. This prevents wires from accidentally shorting out resistors and makes connecting parallel circuits easier. Give me the complete updated index.html.
 **Result:** Worked
 **Notes:** Modified the click event listener to draw two separate segments (horizontal then vertical) if the points are diagonal. Added a `<path>` preview in the SVG rendering logic to show the L-shape. Verified that clicking A then B no longer draws a straight diagonal line over components.
+
+
+## Prompt 16
+**Prompt:** My simulator should open with a clear page when I open it. It should not open any load example until I open it. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Removed the `loadExample('mixed');` function call at the bottom of the script. Replaced it with a manual reset of all state variables (`parts`, `results`, `stale`, `selected`, `pending`) and a call to `renderAll()` so the board loads completely blank on first visit.
