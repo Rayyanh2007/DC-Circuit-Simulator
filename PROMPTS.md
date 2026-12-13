@@ -60,3 +60,8 @@
 **Prompt:** Add a circuit 8 to the Load example dropdown, after Circuit 7. It is a bridge circuit that cannot be reduced with series and parallel rules: 12 V source, R1 = 2 kΩ from N1 to N2, R2 = 4 kΩ from N1 to N3, R3 = 4 kΩ from N2 to ground, R4 = 2 kΩ from N3 to ground, and a bridge resistor R5 = 4 kΩ between N2 and N3. Keep the solver generic and don't change it. Give me the complete updated index.html.
 **Result:** Worked
 **Notes:** Added Circuit 8 as a new example in `loadExample()` and a new dropdown option. Hand calculation by KCL at N2 and N3: 4·N2 − N3 = 24 and 4·N3 − N2 = 12, so N2 = 7.2 V and N3 = 4.8 V. R1 = 2.4 mA, R2 = 1.8 mA, R3 = 1.8 mA, R4 = 2.4 mA, R5 = 0.6 mA, source current = 4.2 mA. KCL checks at both nodes. Simulator matched as I ran.
+
+## Prompt 13
+**Prompt:** Add a circuit 9 to the Load example dropdown, after Circuit 8. It is a mixed circuit with two series branches in parallel: 12 V source, R1 = 1 kΩ in series, then branch A (R2 = 4 kΩ + R3 = 2 kΩ) in parallel with branch B (R4 = 1 kΩ + R5 = 2 kΩ), then R6 = 1 kΩ in series to ground. Keep the solver generic and don't change it. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Added Circuit 9 as a new example in `loadExample()` and a new dropdown option. Hand calculation: A = 6 kΩ, B = 3 kΩ, A ∥ B = 2 kΩ, total = 4 kΩ, I = 3 mA, node voltages 12 V, 9 V, 5 V, 3 V and 7 V. Branch A carries 1 mA, branch B carries 2 mA, R1 and R6 carry 3 mA. KCL at N2 checks (1 + 2 = 3 mA). Simulator matched as I ran.

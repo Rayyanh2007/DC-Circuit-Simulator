@@ -155,6 +155,7 @@ details.sys td.eq{color:var(--muted); text-align:center; padding-left:4px}
       <option value="circuit6">Circuit 6: R1 in series with (R2 parallel R3) in series with R4</option>
       <option value="circuit7">Circuit 7: (R1 parallel R2) in series with (R3 parallel R4)</option>
       <option value="circuit8">Circuit 8: bridge circuit with R5 between N2 and N3</option>
+      <option value="circuit9">Circuit 9: R1 in series with two series branches in parallel, then R6</option>
     </select>
     <button class="ghost" type="button" id="clear">Clear</button>
   </div>
@@ -491,6 +492,17 @@ function loadExample(kind){
     addPart('R', [8,4], [8,7], 2000);   // R4: N3 to ground
     addPart('R', [4,4], [8,4], 4000);   // R5: bridge, N2 to N3
     wires([[[2,1],[4,1]], [[4,1],[8,1]], [[2,7],[4,7]], [[4,7],[8,7]]]);
+    addPart('G', [2,7]);
+  } else if (kind === 'circuit9'){
+    // Circuit 9: R1, then two series branches in parallel (R2+R3 and R4+R5), then R6 to ground
+    addPart('V', [2,1], [2,7], 12);
+    addPart('R', [2,1], [4,1], 1000);   // R1: N1 to N2
+    addPart('R', [4,1], [4,3], 4000);   // R2: N2 to N3 (branch A)
+    addPart('R', [4,3], [4,5], 2000);   // R3: N3 to N4 (branch A)
+    addPart('R', [8,1], [8,3], 1000);   // R4: N2 to N5 (branch B)
+    addPart('R', [8,3], [8,5], 2000);   // R5: N5 to N4 (branch B)
+    addPart('R', [6,5], [6,7], 1000);   // R6: N4 to ground
+    wires([[[4,1],[8,1]], [[4,5],[6,5]], [[6,5],[8,5]], [[2,7],[6,7]]]);
     addPart('G', [2,7]);
   } else {
     // simple Test Circuit: R1 and R2 in series
