@@ -156,6 +156,7 @@ details.sys td.eq{color:var(--muted); text-align:center; padding-left:4px}
       <option value="circuit7">Circuit 7: (R1 parallel R2) in series with (R3 parallel R4)</option>
       <option value="circuit8">Circuit 8: bridge circuit with R5 between N2 and N3</option>
       <option value="circuit9">Circuit 9: R1 in series with two series branches in parallel, then R6</option>
+      <option value="circuit10">Circuit 10: three-stage ladder network</option>
     </select>
     <button class="ghost" type="button" id="clear">Clear</button>
   </div>
@@ -504,6 +505,17 @@ function loadExample(kind){
     addPart('R', [6,5], [6,7], 1000);   // R6: N4 to ground
     wires([[[4,1],[8,1]], [[4,5],[6,5]], [[6,5],[8,5]], [[2,7],[6,7]]]);
     addPart('G', [2,7]);
+  } else if (kind === 'circuit10'){
+    // Circuit 10: three-stage ladder. Series R1, R3, R5 along the top; shunts R2, R4, R6 to ground
+    addPart('V', [2,1], [2,6], 12);
+    addPart('R', [2,1], [4,1], 2000);   // R1: N1 to N2 (series)
+    addPart('R', [4,1], [4,6], 4000);   // R2: N2 to ground (shunt)
+    addPart('R', [4,1], [6,1], 2000);   // R3: N2 to N3 (series)
+    addPart('R', [6,1], [6,6], 3000);   // R4: N3 to ground (shunt)
+    addPart('R', [6,1], [8,1], 2000);   // R5: N3 to N4 (series)
+    addPart('R', [8,1], [8,6], 4000);   // R6: N4 to ground (shunt)
+    wires([[[2,6],[4,6]], [[4,6],[6,6]], [[6,6],[8,6]]]);
+    addPart('G', [2,6]);
   } else {
     // simple Test Circuit: R1 and R2 in series
     addPart('V', [3,2], [3,6], 12);

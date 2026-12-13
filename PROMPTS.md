@@ -65,3 +65,8 @@
 **Prompt:** Add a circuit 9 to the Load example dropdown, after Circuit 8. It is a mixed circuit with two series branches in parallel: 12 V source, R1 = 1 kΩ in series, then branch A (R2 = 4 kΩ + R3 = 2 kΩ) in parallel with branch B (R4 = 1 kΩ + R5 = 2 kΩ), then R6 = 1 kΩ in series to ground. Keep the solver generic and don't change it. Give me the complete updated index.html.
 **Result:** Worked
 **Notes:** Added Circuit 9 as a new example in `loadExample()` and a new dropdown option. Hand calculation: A = 6 kΩ, B = 3 kΩ, A ∥ B = 2 kΩ, total = 4 kΩ, I = 3 mA, node voltages 12 V, 9 V, 5 V, 3 V and 7 V. Branch A carries 1 mA, branch B carries 2 mA, R1 and R6 carry 3 mA. KCL at N2 checks (1 + 2 = 3 mA). Simulator matched as I ran.
+
+## Prompt 14
+**Prompt:** Add a circuit 10 to the Load example dropdown, after Circuit 9. It is a three-stage ladder network: 12 V source, series resistors R1 = 2 kΩ, R3 = 2 kΩ and R5 = 2 kΩ along the top, and shunt resistors R2 = 4 kΩ, R4 = 3 kΩ and R6 = 4 kΩ from each stage to ground. Keep the solver generic and don't change it. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Added Circuit 10 as a new example in `loadExample()` and a new dropdown option. Hand calculation from the far end back: R5 + R6 = 6 kΩ, R4 ∥ 6 kΩ = 2 kΩ, R3 + 2 kΩ = 4 kΩ, R2 ∥ 4 kΩ = 2 kΩ, total = 4 kΩ, I = 3 mA. Node voltages N1 = 12 V, N2 = 6 V, N3 = 3 V, N4 = 2 V. R1 = 3 mA, R2 = 1.5 mA, R3 = 1.5 mA, R4 = 1 mA, R5 = 0.5 mA, R6 = 0.5 mA. KCL checks at N2 and N3. Simulator matched as I ran.
