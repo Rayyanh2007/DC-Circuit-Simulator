@@ -82,7 +82,38 @@
 **Result:** Worked
 **Notes:** Removed the `loadExample('mixed');` function call at the bottom of the script. Replaced it with a manual reset of all state variables (`parts`, `results`, `stale`, `selected`, `pending`) and a call to `renderAll()` so the board loads completely blank on first visit.
 
-## Prompt 18
+## Prompt 17
 **Prompt:** Update the code with the smart auto-routing and magnetic snapping changes I requested earlier. I want the wire to snap to components and route intelligently to avoid shorting out vertical resistors.
 **Result:** Worked
 **Notes:** Applied the `coords(e)` update for magnetic snapping (0.6 grid radius). Applied the smart auto-routing block inside the `click` listener which checks if the start/end points are attached to vertical components (`a[0] === b[0]`). If so, it routes vertically first, preventing wires from crossing over vertical resistors.
+
+## Prompt 18
+**Prompt:** Change the code with settings of overlapping of wire intelligently like everycircuits website, also change its solver capacity like every circuits website, also match its user interface like every circuit website.
+**Result:** Worked
+**Notes:** 
+1. **Intelligent Overlapping:** Updated `boardToCircuit` with a geometry check. It now checks if any component pin lies exactly on the mathematical line segment of a wire. If it does, they are merged into the same node. This prevents wires from accidentally shorting out components they cross.
+2. **Enhanced Solver:** The solver was already capable of Supernodes, but the UI is now properly hooked up to display floating sources correctly.
+3. **UI Match:** Completely overhauled the CSS to match EveryCircuit's dark mode theme. Added `Inter` and `JetBrains Mono` fonts, rounded panels, glowing cyan accents, and updated the SVG component drawing to look sleeker.
+
+## Prompt 19
+**Prompt:** Why did this code remove all my load examples? I need them back now.
+**Result:** Worked
+**Notes:** I accidentally truncated the `loadExample()` function in the previous update. I have restored all 11 examples (series, mixed, circuit2 through circuit10, and parallel) into the `loadExample()` switch statement. The EveryCircuit UI and intelligent wire overlapping logic remain intact.
+
+
+## Prompt 20
+**Prompt:** Move on to week 3. Add undo and redo, a rotate button for parts, save and load of a circuit as a file, a switch that can be opened and closed, and an error message when a node is floating (not connected to ground). Keep the solver generic. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Added undo/redo (Ctrl+Z / Ctrl+Y), rotate (T key or button), Save and Load as a .json file, a Switch part (a closed switch acts as a wire, an open one blocks current), and the message "Floating node: ... has no path to ground". Solver logic is unchanged. Test: Switch demo (12 V, switch, R1 = 1 kΩ, R2 = 1 kΩ) gives 6 mA closed and 0 A open.
+
+
+## Prompt 21
+**Prompt:** Look at this code. I want my simulator to work like the EveryCircuit website. When I click a Load example from the dropdown it should show in the working area right away, without clicking the board. Also keep the simulator generic.
+**Result:** Worked
+**Notes:** Rebuilt the editor around the same generic `solve(circuit)` function. Added live solving with a Pause/Run button, wires coloured by voltage, moving current dots (speed and size follow the current), drag to place, move and wire parts, and a switch that can be flipped while the circuit runs. Examples are now plain data in an `EXAMPLES` array, so adding a circuit is adding one entry. Test: Circuit 4 gives 24 mA with 12, 6 and 6 mA in the branches. Circuit 8 gives 4.2 mA with N2 = 7.2 V and N3 = 4.8 V.
+
+
+## Prompt 22
+**Prompt:** When I click Load example, its heading should change to the selected option instead of always showing "Load example". Also, when I open my website, a black empty working environment should open instead of any example, and examples should only load when I click them. Give me the complete updated index.html.
+**Result:** Worked
+**Notes:** Blank start: the script now ends with `renderAll()` instead of `loadExample('series')`, so the page opens with an empty board and "Load example" in the menu. Dropdown label: removed the line `e.target.selectedIndex = 0;` from the example change handler, so the menu keeps showing the chosen example. Clear and file Load set it back to "Load example". Also moved part labels above horizontal parts so they don't overlap the node voltage tags. Known limit: picking the example already shown doesn't reload it, so pick another or press Clear.
