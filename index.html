@@ -480,9 +480,9 @@ const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced
 
 const HINTS = {
   select: () => 'Drag a part to move it (wires follow). Drag from a terminal to draw a wire. Click a switch to flip it.',
-  V: () => 'Click to drop a source, or drag to choose its length. Only one source is allowed.',
-  R: () => 'Click to drop a resistor, or drag to choose its length.',
-  SW: () => 'Click to drop a switch, or drag to choose its length. Click it later to open or close it.',
+  V: () => 'Press on a grid point and drag to where the source should end. Only one source is allowed.',
+  R: () => 'Press on a grid point and drag to where the resistor should end.',
+  SW: () => 'Press on a grid point and drag to where the switch should end. Click it later to open or close it.',
   W: () => pending ? 'Click where the wire ends. Click the same point to stop.' : 'Drag from point to point, or click a start point and then an end point.',
   G: () => 'Click a grid point to place the ground.',
   E: () => 'Click a part or wire to remove it.'
@@ -964,10 +964,9 @@ function finishPlace(start, p){
     pushUndo(); addRoutedWire(start, p); pending = null; changed(); return;
   }
   if (type === 'V' && parts.some(q => q.type === 'V')){ setMsg('Only one voltage source allowed.'); renderAll(); return; }
-  let b;
-  if (same(start, p)) b = start[0] + 3 <= COLS ? [start[0] + 3, start[1]] : start[0] - 3 >= 0 ? [start[0] - 3, start[1]] : null;
-  else b = axisEnd(start, p);
-  if (!b || Math.hypot(b[0] - start[0], b[1] - start[1]) < 2){ setMsg('Components need at least 2 grid squares.'); renderAll(); return; }
+  if (same(start, p)){ setMsg('Press, drag to where the part should end, then release. You set the length yourself.'); renderAll(); return; }
+  const b = axisEnd(start, p);
+  if (Math.hypot(b[0] - start[0], b[1] - start[1]) < 2){ setMsg('Components need at least 2 grid squares.'); renderAll(); return; }
   pushUndo();
   selected = addPart(type, start, b, type === 'V' ? 12 : type === 'R' ? 1000 : undefined);
   tool = 'select'; pending = null;
