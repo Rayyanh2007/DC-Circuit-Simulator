@@ -118,7 +118,13 @@
 **Result:** Worked
 **Notes:** Blank start: the script now ends with `renderAll()` instead of `loadExample('series')`, so the page opens with an empty board and "Load example" in the menu. Dropdown label: removed the line `e.target.selectedIndex = 0;` from the example change handler, so the menu keeps showing the chosen example. Clear and file Load set it back to "Load example". Also moved part labels above horizontal parts so they don't overlap the node voltage tags. Known limit: picking the example already shown doesn't reload it, so pick another or press Clear.
 
+
 ## Prompt 23
 **Prompt:** I want all my components to be added by me while I extend them, not by just clicking.
 **Result:** Worked 
 **Notes:** Removed the click-to-drop default (a 3-square part). Source, Resistor and Switch are now placed by pressing on a grid point and dragging to the end point, so the length is chosen by me. A plain click shows a message asking me to drag. Minimum length is still 2 grid squares. Hints updated. Solver unchanged.
+
+## Prompt 24
+**Prompt:** Add light and dark mode to Nodal Bench. Also add a current source, ammeter, voltmeter, a power table, a "check my answer" mode and image export. DC only, no capacitors, inductors or AC. Show a warning when a resistor has one end not connected to anything (right now it just shows 0 A). Allow more than one voltage source, because two-source circuits come next. Keep the solver generic.
+**Result:** Worked 
+**Notes:** Theme toggle remembered in localStorage. Added a current source, ammeter (treated as a wire that reads its current) and voltmeter (open circuit that reads V(a) - V(b)). Power table shows delivered and absorbed power. Check answer mode hides values until I type my hand calculation. Export image saves the board as a PNG. A resistor or source with a loose end shows a warning and a dashed marker. The solver is still one solve(circuit) function, now using modified nodal analysis so it can handle several voltage sources and current sources. Tests: Meters demo gives 4 mA and 8 V. Two voltage sources demo gives N2 = 7.2 V, R1 = 4.8 mA, R2 = 3.6 mA, R3 = 1.2 mA. Power delivered = absorbed.
