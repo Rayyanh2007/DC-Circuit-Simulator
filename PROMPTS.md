@@ -132,8 +132,9 @@
 ## Prompt 25
 
 **Prompt:** My Nodal Bench page does not work properly on a mobile phone, but it works on my laptop. Why, and is EveryCircuit like that too? If not then edit its code.
-**Result:** Didn't Worked
+**Result:** Didn't Work
 **Notes:** The AI found that the board had a minimum width of 500px, which is wider than a phone screen, and that touch scrolling was disabled on the board. It fixed this by letting the board shrink to fit the screen and added a small-screen style that hides the shortcut badges. EveryCircuit has dedicated touch apps, so a web page will always be more cramped on a phone.
+
 
 ## Prompt 26
 
