@@ -128,3 +128,9 @@
 **Prompt:** Add light and dark mode to Nodal Bench. Also add a current source, ammeter, voltmeter, a power table, a "check my answer" mode and image export. DC only, no capacitors, inductors or AC. Show a warning when a resistor has one end not connected to anything (right now it just shows 0 A). Allow more than one voltage source, because two-source circuits come next. Keep the solver generic.
 **Result:** Worked 
 **Notes:** Theme toggle remembered in localStorage. Added a current source, ammeter (treated as a wire that reads its current) and voltmeter (open circuit that reads V(a) - V(b)). Power table shows delivered and absorbed power. Check answer mode hides values until I type my hand calculation. Export image saves the board as a PNG. A resistor or source with a loose end shows a warning and a dashed marker. The solver is still one solve(circuit) function, now using modified nodal analysis so it can handle several voltage sources and current sources. Tests: Meters demo gives 4 mA and 8 V. Two voltage sources demo gives N2 = 7.2 V, R1 = 4.8 mA, R2 = 3.6 mA, R3 = 1.2 mA. Power delivered = absorbed.
+
+## Prompt 25
+
+**Prompt:** My Nodal Bench page does not work properly on a mobile phone, but it works on my laptop. Why, and is EveryCircuit like that too? If not then edit its code.
+**Result:** Worked
+**Notes:** The AI found that the board had a minimum width of 500px, which is wider than a phone screen, and that touch scrolling was disabled on the board. It fixed this by letting the board shrink to fit the screen and added a small-screen style that hides the shortcut badges. EveryCircuit has dedicated touch apps, so a web page will always be more cramped on a phone.
