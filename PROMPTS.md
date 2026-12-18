@@ -132,5 +132,11 @@
 ## Prompt 25
 
 **Prompt:** My Nodal Bench page does not work properly on a mobile phone, but it works on my laptop. Why, and is EveryCircuit like that too? If not then edit its code.
-**Result:** Worked
+**Result:** Didn't Worked
 **Notes:** The AI found that the board had a minimum width of 500px, which is wider than a phone screen, and that touch scrolling was disabled on the board. It fixed this by letting the board shrink to fit the screen and added a small-screen style that hides the shortcut badges. EveryCircuit has dedicated touch apps, so a web page will always be more cramped on a phone.
+
+## Prompt 26
+
+**Prompt:** I updated the mobile fix, but Nodal Bench still does not work on my phone. I cannot scroll the page and I cannot edit the voltage source value.
+**Result:** Worked
+**Notes:** My first fix (letting the board shrink to the phone width) was not enough. The AI found that touch scrolling was switched off on the whole board, so the page could not be scrolled with a finger on it, and the editing panel is below the board where it could not be reached. The fix: on small screens the board allows vertical scrolling by default. A new "Draw" button turns touch dragging on for moving and placing parts, and it turns on automatically when a placing tool is chosen. Tapping a part now scrolls the page down to its editing panel.

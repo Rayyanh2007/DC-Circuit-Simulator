@@ -61,12 +61,16 @@ select.ghost{background:var(--bg); border:1px solid var(--line); color:var(--ink
 .k{font:500 10px var(--font-mono); opacity:0.6; border:1px solid currentColor; border-radius:3px; padding:0 4px}
 .main{display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:16px; align-items:start}
 @media (max-width:960px){ .main{grid-template-columns:minmax(0,1fr)} }
+#drawmode{display:none}
+@media (max-width:960px){ #drawmode{display:inline-flex} }
+body.draw #drawmode{background:var(--accent); color:var(--accent-ink)}
 @media (max-width:640px){ .k{display:none} .tool,.ghost{padding:9px 10px} select.ghost{max-width:100%} }
 .boardwrap{overflow-x:auto; border-radius:12px; background:var(--board); border:1px solid var(--line); box-shadow:0 4px 12px rgba(0,0,0,0.5)}
 #board{display:block; width:100%; min-width:0; height:auto; touch-action:none; user-select:none; -webkit-user-select:none}
 #board.t-select{cursor:default}
 #board.t-erase{cursor:not-allowed}
 #board.t-place{cursor:crosshair}
+@media (max-width:960px){ #board{touch-action:pan-y pinch-zoom} body.draw #board{touch-action:none} }
 .hint{margin:8px 4px 0; color:var(--muted); font-size:13px; min-height:1.5em}
 .msg{margin:2px 4px 0; color:var(--danger); min-height:1.5em; font-weight:500; font-size:13px}
 .side{display:flex; flex-direction:column; gap:16px; min-width:0}
@@ -143,6 +147,7 @@ td.mark{width:24px; font-weight:600}
       <p class="sub">Build a DC circuit and watch it solve live: current flows as moving dots, wires are coloured by voltage.</p>
     </div>
     <div class="runbar">
+      <button id="drawmode" class="ghost" type="button" title="Turn on to drag parts on a touch screen. Turn off to scroll the page.">Draw: off</button>
       <button id="theme" class="ghost" type="button">Light mode</button>
       <button id="run" class="run" type="button">Pause</button>
     </div>
@@ -1058,7 +1063,11 @@ function renderResultsCore(){
     </div>`;
 }
 
+let drawMan = false;
 function renderTools(){
+  const draw = drawMan || ['V','R','SW','I','A','M','W'].includes(tool);
+  document.body.classList.toggle('draw', draw);
+  $('#drawmode').textContent = draw ? 'Draw: on' : 'Draw: off';
   document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
   $('#hint').textContent = HINTS[tool]();
 }
@@ -1187,6 +1196,9 @@ board.addEventListener('pointerup', e => {
     const part = parts.find(q => q.id === d.id);
     if (!d.moved && part && part.type === 'S'){ pushUndo(); part.closed = !part.closed; }
     changed();
+    // On a phone the editing panel sits below the board: bring it into view after a tap.
+    if (!d.moved && part && part.type !== 'S' && window.matchMedia('(max-width:960px)').matches && !document.body.classList.contains('draw'))
+      setTimeout(() => $('#panel').scrollIntoView({behavior:'smooth', block:'start'}), 60);
     return;
   }
   if (d.mode === 'wire'){
@@ -1199,6 +1211,7 @@ board.addEventListener('pointercancel', () => { drag = null; renderAll(); });
 board.addEventListener('pointerleave', () => { if (hover && !drag){ hover = null; renderBoard(); } });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+$('#drawmode').addEventListener('click', () => { drawMan = !drawMan; renderTools(); });
 
 // ---- Light / dark mode (remembered in this browser) ----
 let theme = 'dark';
