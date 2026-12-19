@@ -195,10 +195,6 @@ td.mark{width:24px; font-weight:600}
 </div>
 
 <script>
-
-Part 2 of 3 (the solver and the example circuits). Paste this directly under Part 1.
-
-html
 /* solver:start */
 // ---- Pure helpers and the nodal-analysis solver (no DOM) ----
 const PREFIXES = [[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
@@ -415,9 +411,6 @@ const EXAMPLES = [
     ['W',[2,6],[5,6]], ['W',[5,6],[8,6]], ['G',[2,6]]]}
 ];
 
-Part 3 of 3 (the editor, drawing, touch handling and buttons). Paste this directly under Part 2. It ends the file.
-
-html
 // ---- Geometry helpers ----
 const STEP = 40, M = 20, COLS = 12, ROWS = 8;
 const px = p => M + p[0] * STEP, py = p => M + p[1] * STEP;
