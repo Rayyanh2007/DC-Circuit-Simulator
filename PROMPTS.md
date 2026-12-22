@@ -148,3 +148,8 @@
 **Result:** Worked
 **Notes:** The AI explained that a syntax error stops the whole script, so the board and panels stay empty even though the header and buttons (plain HTML) still show. The live file was damaged, most likely by an incomplete or altered copy of index.html being committed. The fix was to restore the known-good file and check that it had 1366 lines and a checksum of 69e62f1259b2, test it locally with the console open, then push. Lesson: always check the line count and the browser console before committing a large file.
 
+## Prompt 28
+
+**Prompt:** Add live V/I labels on my simulator. Give the code, and tell me how to update GitHub and PROMPTS.md.
+**Result:** Worked
+**Notes:** Each resistor, voltage source and current source now shows the voltage across it and the current through it, updated live as values change. I added a Labels on/off button. The readings are hidden in Check answer mode and included in the exported image. I first put both values on one line, but on a phone the labels overlapped on tight circuits like Circuit 10, so I stacked voltage and current on two lines. I checked the readings against my hand calculations for Circuit 2, Circuit 8 and the two-source circuit.
