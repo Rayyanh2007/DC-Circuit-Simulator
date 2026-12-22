@@ -17,8 +17,11 @@ Technologies:
 - JavaScript
 
 Project Scope:
+
 This project supports DC circuits only. AC analysis, capacitors, and inductors are excluded.
 
 Author
+
 Name: Rayyan Haroon 
+
 Reg No.: 2026-EE-104

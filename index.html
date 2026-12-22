@@ -122,6 +122,9 @@ details.sys table{margin-top:8px}
 .pin{fill:var(--board); stroke:var(--ink); stroke-width:1.5}
 .lbl{font:500 13px var(--font-mono); fill:var(--ink)}
 .cur{font:500 11px var(--font-mono); fill:var(--amp)}
+.mv{font:500 11px var(--font-mono)}
+.mv.v{fill:var(--volt)}
+.mv.i{fill:var(--amp)}
 .flow{fill:none; stroke:var(--amp); stroke-linecap:round; pointer-events:none; filter:drop-shadow(0 0 3px rgba(255,176,32,0.8))}
 .tag rect{fill:var(--tagfill); stroke:var(--volt); stroke-width:1}
 .tag text{font:500 11px var(--font-mono); fill:var(--volt-ink)}
@@ -147,6 +150,7 @@ td.mark{width:24px; font-weight:600}
       <p class="sub">Build a DC circuit and watch it solve live: current flows as moving dots, wires are coloured by voltage.</p>
     </div>
     <div class="runbar">
+      <button id="labels" class="ghost" type="button" aria-pressed="true" title="Show the voltage across and the current through every part">Labels: on</button>
       <button id="drawmode" class="ghost" type="button" title="Turn on to drag parts on a touch screen. Turn off to scroll the page.">Draw: off</button>
       <button id="theme" class="ghost" type="button">Light mode</button>
       <button id="run" class="run" type="button">Pause</button>
@@ -798,13 +802,17 @@ function partSvg(p, color){
       const m = isLive() && showVals ? results.meters[p.id] : undefined;
       label = p.name + (m === undefined ? '' : ' ' + (m === null ? '–' : si(m, p.type === 'A' ? 'A' : 'V')));
     } else label = p.name + ' ' + valueLabel(p);
-    const cur = (br && showVals && (p.type === 'R' || p.type === 'V')) ? si(br.i, 'A') : '';
+    // Live readout under the name: voltage across the part, then the current through it (3 significant figures).
+    const three = (x, u) => si(+x.toPrecision(3), u);
+    const show = br && showVals && showLabels && (p.type === 'R' || p.type === 'V' || p.type === 'I');
+    const vTxt = show ? three(Math.abs(br.dv), 'V') : '', iTxt = show ? three(br.i, 'A') : '';
     if (Math.abs(x2 - x1) >= Math.abs(y2 - y1)){
-      text = `<text class="lbl" x="${mx}" y="${my - 36}" text-anchor="middle">${label}</text>` +
-             (cur ? `<text class="cur" x="${mx}" y="${my - 22}" text-anchor="middle">${cur}</text>` : '');
+      text = `<text class="lbl" x="${mx}" y="${my - 38}" text-anchor="middle">${label}</text>` +
+             (show ? `<text class="mv v" x="${mx}" y="${my - 26}" text-anchor="middle">${vTxt}</text><text class="mv i" x="${mx}" y="${my - 15}" text-anchor="middle">${iTxt}</text>` : '');
     } else {
-      text = `<text class="lbl" x="${mx + 20}" y="${my - 2}">${label}</text>` +
-             (cur ? `<text class="cur" x="${mx + 20}" y="${my + 15}">${cur}</text>` : '');
+      const right = mx > 400, tx = right ? mx - 20 : mx + 20, anc = right ? ' text-anchor="end"' : ''; // keep the text on the board
+      text = `<text class="lbl" x="${tx}" y="${my - 8}"${anc}>${label}</text>` +
+             (show ? `<text class="mv v" x="${tx}" y="${my + 6}"${anc}>${vTxt}</text><text class="mv i" x="${tx}" y="${my + 19}"${anc}>${iTxt}</text>` : '');
     }
   }
   const cls = p.type === 'W' ? 'part wire' : 'part';
@@ -1063,7 +1071,7 @@ function renderResultsCore(){
     </div>`;
 }
 
-let drawMan = false;
+let drawMan = false, showLabels = true;
 function renderTools(){
   const draw = drawMan || ['V','R','SW','I','A','M','W'].includes(tool);
   document.body.classList.toggle('draw', draw);
@@ -1212,6 +1220,12 @@ board.addEventListener('pointerleave', () => { if (hover && !drag){ hover = null
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
 $('#drawmode').addEventListener('click', () => { drawMan = !drawMan; renderTools(); });
+$('#labels').addEventListener('click', () => {
+  showLabels = !showLabels;
+  $('#labels').textContent = showLabels ? 'Labels: on' : 'Labels: off';
+  $('#labels').setAttribute('aria-pressed', String(showLabels));
+  renderBoard();
+});
 
 // ---- Light / dark mode (remembered in this browser) ----
 let theme = 'dark';
@@ -1284,6 +1298,7 @@ function boardSvgString(){
     `.pin{fill:${bg};stroke:${ink};stroke-width:1.5}`,
     `.lbl{font:500 13px ${mono};fill:${ink}}`, `.mtxt{font:600 13px ${mono};fill:${ink}}`,
     `.cur{font:500 11px ${mono};fill:${amp}}`,
+    `.mv{font:500 11px ${mono}}`, `.mv.v{fill:${volt}}`, `.mv.i{fill:${amp}}`,
     `.flow{fill:none;stroke:${amp};stroke-linecap:round}`,
     `.tag rect{fill:${tagFill};stroke:${volt};stroke-width:1}`,
     `.tag text{font:500 11px ${mono};fill:${voltInk}}`,
