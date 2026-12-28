@@ -153,3 +153,10 @@
 **Prompt:** Add live V/I labels on my simulator. Give the code, and tell me how to update GitHub and PROMPTS.md.
 **Result:** Worked
 **Notes:** Each resistor, voltage source and current source now shows the voltage across it and the current through it, updated live as values change. I added a Labels on/off button. The readings are hidden in Check answer mode and included in the exported image. I first put both values on one line, but on a phone the labels overlapped on tight circuits like Circuit 10, so I stacked voltage and current on two lines. I checked the readings against my hand calculations for Circuit 2, Circuit 8 and the two-source circuit.
+
+## Prompt 29
+
+**Prompt:** Add an ideal op-amp (output limited to ±12 V, DC inputs) to my simulator. Keep the solver generic. Add examples for follower, inverting, non-inverting, summing and difference amplifiers. Give me the complete updated index.html.
+**Test:** On solver: inverting 1 V with Rin 1k and Rf 5k gives Vout = −(Rf/Rin)·Vin = −5 V. Non-inverting 3 V with 1k and 2k gives Vout = 3·(1 + 2/1) = 9 V. Summing 9 V and 1 V gives −10 V. Difference amplifier gives 2·4.5 − 3 = 6 V. Summing with 4 V instead of 1 V would give −13 V, so the output stops at −12 V.
+**Result:** Worked
+**Notes:** The op-amp is solved inside the same generic solve(circuit). Linear mode forces V+ = V−. If the output goes past its limit, the solver pins it at ±12 V and re-solves. All five examples matched my hand calculations. Earlier circuits (Circuit 8, switch demo, two-source) give the same answers as before.
