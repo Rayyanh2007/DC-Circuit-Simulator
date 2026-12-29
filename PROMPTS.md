@@ -160,3 +160,16 @@
 **Test:** On solver: inverting 1 V with Rin 1k and Rf 5k gives Vout = −(Rf/Rin)·Vin = −5 V. Non-inverting 3 V with 1k and 2k gives Vout = 3·(1 + 2/1) = 9 V. Summing 9 V and 1 V gives −10 V. Difference amplifier gives 2·4.5 − 3 = 6 V. Summing with 4 V instead of 1 V would give −13 V, so the output stops at −12 V.
 **Result:** Worked
 **Notes:** The op-amp is solved inside the same generic solve(circuit). Linear mode forces V+ = V−. If the output goes past its limit, the solver pins it at ±12 V and re-solves. All five examples matched my hand calculations. Earlier circuits (Circuit 8, switch demo, two-source) give the same answers as before.
+
+## Prompt 30
+
+**Prompt:** My code is not letting me scroll easily on my phone, it gets stuck.
+**Test:** Opened the page on my phone and swiped on the circuit board. Before the fix the page would not scroll. After the fix it scrolls when nothing is selected, and I can still tap a part and drag it.
+**Result:** Worked
+**Notes:** The board had touch-action: none, which blocked page scrolling for any swipe that started on the board. Changed it to pan-x pan-y, and added a "lock" class that only turns touch-action off while a part is selected or a tool is active. Solver and examples unchanged.
+
+## Prompt 31
+
+**Prompt:** Give me its code in parts, and tell me how to commit on GitHub and update PROMPTS.md.
+**Result:** Worked
+**Notes:** The code was split into 5 parts. I pasted them in order into index.html, saved it, and checked that the file ends with </html>.
