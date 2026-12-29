@@ -58,7 +58,8 @@ select.ghost{background:var(--bg); border:1px solid var(--line); color:var(--ink
 .main{display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:16px; align-items:start}
 @media (max-width:960px){ .main{grid-template-columns:minmax(0,1fr)} }
 .boardwrap{overflow-x:auto; border-radius:12px; background:var(--board); border:1px solid var(--line); box-shadow:0 4px 12px rgba(0,0,0,0.25)}
-#board{display:block; width:100%; min-width:500px; height:auto; touch-action:none; user-select:none; -webkit-user-select:none}
+#board{display:block; width:100%; min-width:500px; height:auto; touch-action:pan-x pan-y; user-select:none; -webkit-user-select:none}
+#board.lock{touch-action:none} /* only block page scrolling while a part is selected or a tool is active */
 #board.t-select{cursor:default}
 #board.t-erase{cursor:not-allowed}
 #board.t-place{cursor:crosshair}
@@ -935,7 +936,7 @@ function renderBoard(){
   if (placing && hover) s += `<circle class="ring" cx="${px(hover)}" cy="${py(hover)}" r="6"/>`;
 
   board.innerHTML = s;
-  board.setAttribute('class', tool === 'select' ? 't-select' : tool === 'E' ? 't-erase' : 't-place');
+  board.setAttribute('class', (tool === 'select' ? 't-select' : tool === 'E' ? 't-erase' : 't-place') + (tool !== 'select' || selected !== null || drag ? ' lock' : ''));
   hookFlow();
 }
 
